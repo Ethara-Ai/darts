@@ -544,10 +544,7 @@ class ElectricityDataset(DatasetLoaderCSV):
         """
 
         def pre_proces_fn(extracted_dir, dataset_path):
-            with open(Path(extracted_dir, "LD2011_2014.txt")) as fin:
-                with open(dataset_path, "w", newline="\n") as fout:
-                    for line in fin:
-                        fout.write(line.replace(",", ".").replace(";", ","))
+            pass
 
         super().__init__(
             metadata=DatasetLoaderMetadata(
@@ -623,25 +620,7 @@ class UberTLCDataset(DatasetLoaderCSV):
         )
 
         def pre_proces_fn(extracted_dir, dataset_path):
-            df = pd.read_csv(
-                Path(extracted_dir, "uber-raw-data-janjune-15.csv"),
-                header=0,
-                usecols=["Pickup_date", "locationID"],
-                index_col=0,
-            )
-
-            output_dict = {}
-            freq_setting = "1h" if "hourly" in str(dataset_path) else "1D"
-            time_series_of_locations = list(df.groupby(by="locationID"))
-            for locationID, df in time_series_of_locations:
-                df.sort_index()
-                df.index = pd.to_datetime(df.index)
-
-                count_series = df.resample(rule=freq_setting).size()
-
-                output_dict[locationID] = count_series
-            output_df = pd.DataFrame(output_dict)
-            output_df.to_csv(dataset_path)
+            pass
 
         super().__init__(
             metadata=DatasetLoaderMetadata(

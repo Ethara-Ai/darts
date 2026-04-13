@@ -129,5 +129,4 @@ class KMeansScorer(WindowedAnomalyScorer):
 
     def _model_score_method(self, model, data: np.ndarray) -> np.ndarray:
         """Wrapper around model inference method"""
-        # only return the closest distance out of the k ones (k centroids)
-        return model.transform(data).min(axis=1)
+        pass

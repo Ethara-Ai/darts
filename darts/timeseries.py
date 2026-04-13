@@ -682,18 +682,7 @@ class TimeSeries:
         >>> from darts import TimeSeries
         >>> TimeSeries.from_csv("data.csv", time_col="time")
         """
-        return cls.from_dataframe(
-            df=pd.read_csv(filepath_or_buffer=filepath_or_buffer, **kwargs),
-            time_col=time_col,
-            value_cols=value_cols,
-            fill_missing_dates=fill_missing_dates,
-            freq=freq,
-            fillna_value=fillna_value,
-            static_covariates=static_covariates,
-            hierarchy=hierarchy,
-            metadata=metadata,
-            copy=False,
-        )
+        pass
 
     @classmethod
     def from_dataframe(
@@ -975,181 +964,7 @@ class TimeSeries:
         >>> len(series_multi), series_multi[0].shape, series_multi[1].shape
         (2, (3, 1, 1), (6, 1, 1))
         """
-        df = nw.from_native(df, eager_only=True, pass_through=False)
-        if time_col is None:
-            if not df.implementation.is_pandas():
-                raise_log(
-                    ValueError(
-                        "`time_col` is required when `df` is not a `pandas.DataFrame`."
-                    ),
-                    logger=logger,
-                )
-            is_sorted = nw.maybe_get_index(df).is_monotonic_increasing
-        else:
-            is_sorted = df.get_column(time_col).is_sorted()
-
-            if df.implementation.is_pandas():
-                # with pandas we can get a performance boost by converting the time_col to index
-                time_index = dataframe_col_to_time_index(df, time_col)
-                df: pd.DataFrame = df.drop(time_col).to_native().set_index(time_index)
-                df = nw.from_native(df)
-                time_col = None
-
-        if is_sorted:
-            logger.warning(
-                "UserWarning: The (time) index from `df` is monotonically increasing. This may "
-                "result in time series groups with non-overlapping (time) index. You can ignore this "
-                "warning if the index represents the actual index of each individual time series group."
-            )
-
-        # group cols: used to extract time series groups from `df`, will also be added as static covariates
-        # (except `drop_group_cols`)
-        group_cols = [group_cols] if not isinstance(group_cols, list) else group_cols
-        if drop_group_cols:
-            drop_group_cols = (
-                [drop_group_cols]
-                if not isinstance(drop_group_cols, list)
-                else drop_group_cols
-            )
-            invalid_cols = set(drop_group_cols) - set(group_cols)
-            if invalid_cols:
-                raise_log(
-                    ValueError(
-                        f"Found invalid `drop_group_cols` columns. All columns must be in the passed `group_cols`. "
-                        f"Expected any of: {group_cols}, received: {invalid_cols}."
-                    ),
-                    logger=logger,
-                )
-            drop_group_col_idx = [
-                idx for idx, col in enumerate(group_cols) if col in drop_group_cols
-            ]
-        else:
-            drop_group_cols = []
-            drop_group_col_idx = []
-
-        # static covariates: all `group_cols` (except `drop_group_cols`) and `static_cols`
-        if static_cols is not None:
-            static_cols = (
-                [static_cols] if not isinstance(static_cols, list) else static_cols
-            )
-        else:
-            static_cols = []
-        static_cov_cols = group_cols + static_cols
-        # columns that are used as static covariates but not for grouping
-        extract_static_cov_cols = [
-            col for col in static_cov_cols if col not in drop_group_cols
-        ]
-
-        # metadata: all `metadata_cols`
-        if metadata_cols is not None:
-            metadata_cols = (
-                [metadata_cols]
-                if not isinstance(metadata_cols, list)
-                else metadata_cols
-            )
-        else:
-            metadata_cols = []
-        # columns that are used as metadata but not for grouping or static covariates
-        extract_metadata_cols = [
-            col for col in metadata_cols if col not in static_cov_cols
-        ]
-
-        extract_time_col = [] if time_col is None else [time_col]
-
-        if value_cols is None:
-            value_cols = [
-                col
-                for col in df.columns
-                if col
-                not in set(static_cov_cols + extract_metadata_cols + extract_time_col)
-            ]
-        extract_value_cols = [value_cols] if isinstance(value_cols, str) else value_cols
-
-        df = df[
-            static_cov_cols
-            + extract_value_cols
-            + extract_time_col
-            + extract_metadata_cols
-        ]
-
-        groups = df.group_by(group_cols[0] if len(group_cols) == 1 else group_cols)
-
-        # not all backends maintain the order when grouping; need to sort the groups in the end for reproducibility
-        unique_groups = df[group_cols].unique().sort(by=group_cols).to_numpy()
-        sorted_group_idx = {
-            tuple(group_): idx for idx, group_ in enumerate(unique_groups)
-        }
-
-        # build progress bar for iterator
-        iterator = _build_tqdm_iterator(
-            groups,
-            verbose=verbose,
-            total=len(unique_groups),
-            desc="Creating TimeSeries",
-        )
-
-        def from_group(static_cov_vals, group):
-            static_cov_vals = (
-                (static_cov_vals,)
-                if not isinstance(static_cov_vals, tuple)
-                else static_cov_vals
-            )
-            group_idx = static_cov_vals
-            # optionally, exclude group columns from static covariates
-            if drop_group_col_idx:
-                if len(drop_group_col_idx) == len(group_cols):
-                    static_cov_vals = tuple()
-                else:
-                    static_cov_vals = tuple(
-                        val
-                        for idx, val in enumerate(static_cov_vals)
-                        if idx not in drop_group_col_idx
-                    )
-
-            if static_cols:
-                # use first value as static covariate (assume only one unique per group)
-                static_cov_vals += group[static_cols].row(0)
-
-            metadata = None
-            if metadata_cols:
-                # use first value as metadata (assume only one unique per group)
-                metadata = {
-                    col: val
-                    for col, val in zip(metadata_cols, group[metadata_cols].row(0))
-                }
-
-            return (
-                group_idx,
-                cls.from_dataframe(
-                    df=group,
-                    time_col=time_col,
-                    value_cols=extract_value_cols,
-                    fill_missing_dates=fill_missing_dates,
-                    freq=freq,
-                    fillna_value=fillna_value,
-                    static_covariates=(
-                        pd.DataFrame([static_cov_vals], columns=extract_static_cov_cols)
-                        if extract_static_cov_cols
-                        else None
-                    ),
-                    metadata=metadata,
-                    copy=copy,
-                ),
-            )
-
-        series_groups = _parallel_apply(
-            iterator,
-            from_group,
-            n_jobs,
-            fn_args=dict(),
-            fn_kwargs=dict(),
-        )
-
-        # re-order series to get reproducible results
-        series = [None] * len(sorted_group_idx)
-        for group_i, series_group in series_groups:
-            series[sorted_group_idx[group_i]] = series_group
-        return series
+        pass
 
     @classmethod
     def from_series(
@@ -1510,28 +1325,7 @@ class TimeSeries:
         >>> series.shape
         (3, 1, 1)
         """
-        parsed = json.loads(json_str)
-
-        static_covariates_ = parsed.pop("static_covariates", None)
-        if static_covariates_ is not None and static_covariates is None:
-            static_covariates = pd.DataFrame(**static_covariates_)
-
-        hierarchy_ = parsed.pop("hierarchy", None)
-        if hierarchy is None:
-            hierarchy = hierarchy_
-
-        metadata_ = parsed.pop("metadata", None)
-        if metadata is None:
-            metadata = metadata_
-
-        df = pd.read_json(StringIO(json.dumps(parsed)), orient="split")
-        return cls.from_dataframe(
-            df=df,
-            static_covariates=static_covariates,
-            hierarchy=hierarchy,
-            metadata=metadata,
-            copy=False,
-        )
+        pass
 
     @classmethod
     def from_pickle(cls, path: str) -> Self:
@@ -1547,8 +1341,7 @@ class TimeSeries:
         TimeSeries
             The resulting series.
         """
-        with open(path, "rb") as fh:
-            return pickle.load(fh)
+        pass
 
     """
     Properties
@@ -1562,7 +1355,7 @@ class TimeSeries:
         If defined, the static covariates are given as a `pandas.DataFrame`. The columns represent the static variables
         and the rows represent the components of the series.
         """
-        return self._attrs.get(STATIC_COV_TAG, None)
+        pass
 
     @property
     def hierarchy(self) -> dict | None:
@@ -1571,7 +1364,7 @@ class TimeSeries:
         If defined, the hierarchy is given as a dictionary. The keys are the individual components and values are the
         set of parent(s) of these components in the hierarchy.
         """
-        return self._attrs.get(HIERARCHY_TAG, None)
+        pass
 
     @property
     def metadata(self) -> dict | None:
@@ -1579,35 +1372,31 @@ class TimeSeries:
 
         If defined, the metadata is given as a dictionary.
         """
-        return self._attrs.get(METADATA_TAG, None)
+        pass
 
     @property
     def top_level_component(self) -> str | None:
         """The top level component name of this series, or `None` if the series has no hierarchy."""
-        return self._top_level_component
+        pass
 
     @property
     def bottom_level_components(self) -> list[str] | None:
         """The bottom level component names of this series, or `None` if the series has no hierarchy."""
-        return self._bottom_level_components
+        pass
 
     @property
     def top_level_series(self) -> Self | None:
         """The univariate series containing the single top-level component of this series, or `None` if the series has
         no hierarchy.
         """
-        return self[self.top_level_component] if self.has_hierarchy else None
+        pass
 
     @property
     def bottom_level_series(self) -> list[Self] | None:
         """The series containing the bottom-level components of this series in the same order as they appear in the
         series, or `None` if the series has no hierarchy.
         """
-        return (
-            self[[c for c in self.components if c in self.bottom_level_components]]
-            if self.has_hierarchy
-            else None
-        )
+        pass
 
     @property
     def shape(self) -> tuple[int, int, int]:
@@ -1617,42 +1406,42 @@ class TimeSeries:
     @property
     def n_timesteps(self) -> int:
         """The number of time steps in the series."""
-        return self.shape[TIME_AX]
+        pass
 
     @property
     def n_samples(self) -> int:
         """The number of samples contained in the series."""
-        return self.shape[SMPL_AX]
+        pass
 
     @property
     def n_components(self) -> int:
         """The number of components (columns) in the series."""
-        return self.shape[COMP_AX]
+        pass
 
     @property
     def width(self) -> int:
         """The width (number of components) of the series."""
-        return self.n_components
+        pass
 
     @property
     def is_deterministic(self) -> bool:
         """Whether the series is deterministic."""
-        return self.shape[SMPL_AX] == 1
+        pass
 
     @property
     def is_stochastic(self) -> bool:
         """Whether the series is stochastic (probabilistic)."""
-        return not self.is_deterministic
+        pass
 
     @property
     def is_probabilistic(self) -> bool:
         """Whether the series is stochastic (probabilistic)."""
-        return self.is_stochastic
+        pass
 
     @property
     def is_univariate(self) -> bool:
         """Whether the series is univariate."""
-        return self.shape[COMP_AX] == 1
+        pass
 
     @property
     def freq(self) -> pd.DateOffset | int:
@@ -1661,12 +1450,12 @@ class TimeSeries:
         A ``pandas.DateOffset`` if the series is indexed with a ``pandas.DatetimeIndex``.
         An integer (step size) if the series is indexed with a ``pandas.RangeIndex``.
         """
-        return self._freq
+        pass
 
     @property
     def freq_str(self) -> str:
         """The string representation of the series' frequency."""
-        return self._freq_str
+        pass
 
     @property
     def dtype(self):
@@ -1676,55 +1465,55 @@ class TimeSeries:
     @property
     def components(self) -> pd.Index:
         """The component (column) names of the series, as a ``pandas.Index``."""
-        return self._components
+        pass
 
     @property
     def columns(self) -> pd.Index:
         """The component (column) names of the series, as a ``pandas.Index``."""
-        return self.components
+        pass
 
     @property
     def time_index(self) -> TimeIndex:
         """The time index of the series."""
-        return self._time_index.copy()
+        pass
 
     @property
     def time_dim(self) -> str:
         """The time dimension name of the series."""
-        return self._time_dim
+        pass
 
     @property
     def has_datetime_index(self) -> bool:
         """Whether the series is indexed with a ``pandas.DatetimeIndex`` (otherwise it is indexed with an
         ``pandas.RangeIndex``)."""
-        return self._has_datetime_index
+        pass
 
     @property
     def has_range_index(self) -> bool:
         """Whether the series is indexed with an ``pandas.RangeIndex`` (otherwise it is indexed with a
         ``pandas.DatetimeIndex``).
         """
-        return not self._has_datetime_index
+        pass
 
     @property
     def has_hierarchy(self) -> bool:
         """Whether the series contains a hierarchy."""
-        return self.hierarchy is not None
+        pass
 
     @property
     def has_static_covariates(self) -> bool:
         """Whether the series contains static covariates."""
-        return self.static_covariates is not None
+        pass
 
     @property
     def has_metadata(self) -> bool:
         """Whether the series contains metadata."""
-        return self.metadata is not None
+        pass
 
     @property
     def duration(self) -> pd.Timedelta | int:
         """The duration of the series (as a ``pandas.Timedelta`` or `int`)."""
-        return self._time_index[-1] - self._time_index[0]
+        pass
 
     """
     Export functions
@@ -1956,17 +1745,7 @@ class TimeSeries:
         - "hierarchy": the hierarchy
         - "metadata": the metadata
         """
-        schema = {
-            "time_freq": self._freq,
-            "time_name": self._time_index.name,
-            "columns": self.components,
-            STATIC_COV_TAG: self.static_covariates,
-            HIERARCHY_TAG: self.hierarchy,
-            METADATA_TAG: self.metadata,
-        }
-        if copy:
-            schema = {k: deepcopy(v) for k, v in schema.items()}
-        return schema
+        pass
 
     def astype(self, dtype: str | np.dtype) -> Self:
         """Return a new series with the values have been converted to the desired `dtype`.
@@ -2018,9 +1797,7 @@ class TimeSeries:
         float
             The first value of this univariate deterministic time series
         """
-        self._assert_univariate()
-        self._assert_deterministic()
-        return float(self._values[0, 0, 0])
+        pass
 
     def last_value(self) -> float:
         """Last value of the univariate series.
@@ -2030,9 +1807,7 @@ class TimeSeries:
         float
             The last value of this univariate deterministic time series
         """
-        self._assert_univariate()
-        self._assert_deterministic()
-        return float(self._values[-1, 0, 0])
+        pass
 
     def first_values(self) -> np.ndarray:
         """First values of the potentially multivariate series.
@@ -2100,11 +1875,7 @@ class TimeSeries:
         numpy.ndarray
             The values composing one sample taken at random from the time series.
         """
-        sample = np.random.randint(low=0, high=self.n_samples)
-        values = self._values[:, :, sample]
-        if copy:
-            values = values.copy()
-        return values
+        pass
 
     def all_values(self, copy: bool = True) -> np.ndarray:
         """Return a 3-D array of dimension (time, component, sample) containing the series' values for all samples.
@@ -2162,11 +1933,7 @@ class TimeSeries:
         numpy.ndarray | None
             The static covariate values if the series has static covariates, else `None`.
         """
-        return (
-            self.static_covariates.to_numpy(copy=copy)
-            if self.has_static_covariates
-            else self.static_covariates
-        )
+        pass
 
     def head(self, size: int | None = 5, axis: int | str | None = 0) -> Self:
         """Return a new series with the first `size` points.
@@ -2183,21 +1950,7 @@ class TimeSeries:
         TimeSeries
             The series made of the first `size` points along the desired `axis`.
         """
-
-        axis = self._get_axis(axis)
-        display_n = min(size, self.shape[axis])
-
-        if axis == TIME_AX:
-            return self[:display_n]
-        elif axis == COMP_AX:
-            return self[self.components.tolist()[:display_n]]
-        else:
-            return self.__class__(
-                times=self._time_index,
-                values=self._values[:, :, :display_n],
-                components=self.components,
-                **self._attrs,
-            )
+        pass
 
     def tail(self, size: int | None = 5, axis: int | str | None = 0) -> Self:
         """Return a new series with the last `size` points.
@@ -2214,20 +1967,7 @@ class TimeSeries:
         TimeSeries
             The series made of the last `size` points along the desired `axis`.
         """
-        axis = self._get_axis(axis)
-        display_n = min(size, self.shape[axis])
-
-        if axis == TIME_AX:
-            return self[-display_n:]
-        elif axis == COMP_AX:
-            return self[self.components.tolist()[-display_n:]]
-        else:
-            return self.__class__(
-                times=self._time_index,
-                values=self._values[:, :, -display_n:],
-                components=self.components,
-                **self._attrs,
-            )
+        pass
 
     def concatenate(
         self,
@@ -2310,48 +2050,7 @@ class TimeSeries:
             of the gap and the integer length of the gap (in `self.freq` units if the series is indexed
             by a DatetimeIndex).
         """
-
-        df = self.to_dataframe()
-
-        if mode == "all":
-            is_nan_series = df.isna().all(axis=1).astype(int)
-        elif mode == "any":
-            is_nan_series = df.isna().any(axis=1).astype(int)
-        else:
-            raise_log(
-                ValueError(
-                    f"Keyword mode accepts only 'any' or 'all'. Provided {mode}"
-                ),
-                logger,
-            )
-        diff = pd.Series(np.diff(is_nan_series.values), index=is_nan_series.index[:-1])
-        gap_starts = diff[diff == 1].index + self._freq
-        gap_ends = diff[diff == -1].index
-
-        if is_nan_series.iloc[0] == 1:
-            gap_starts = gap_starts.insert(0, self.start_time())
-        if is_nan_series.iloc[-1] == 1:
-            gap_ends = gap_ends.insert(len(gap_ends), self.end_time())
-
-        gap_df = pd.DataFrame(columns=["gap_start", "gap_end"])
-
-        if gap_starts.size == 0:
-            return gap_df
-        else:
-
-            def intvl(start, end):
-                if self._has_datetime_index:
-                    return pd.date_range(start=start, end=end, freq=self._freq).size
-                else:
-                    return int((end - start) / self._freq) + 1
-
-            gap_df["gap_start"] = gap_starts
-            gap_df["gap_end"] = gap_ends
-            gap_df["gap_size"] = gap_df.apply(
-                lambda row: intvl(start=row.gap_start, end=row.gap_end), axis=1
-            )
-
-            return gap_df
+        pass
 
     def copy(self) -> Self:
         """Create a copy of the series.
@@ -2476,8 +2175,7 @@ class TimeSeries:
             If the series is indexed by a `pandas.DatetimeIndex`, returns a `pandas.Timestamp`.
             If the series is indexed by a `pandas.RangeIndex`, returns an integer.
         """
-        idx = self.get_index_at_point(point)
-        return self._time_index[idx]
+        pass
 
     def _split_at(
         self, split_point: pd.Timestamp | float | int, after: bool = True
@@ -2529,7 +2227,7 @@ class TimeSeries:
             A tuple of two series. The first time series contains the first entries up to the `split_point` (exclusive),
             and the second contains the remaining ones.
         """
-        return self._split_at(split_point, after=False)
+        pass
 
     def drop_after(
         self,
@@ -2675,21 +2373,7 @@ class TimeSeries:
         TimeSeries
             A new series, with length at most `n`, starting at `start_ts`.
         """
-        if n <= 0:
-            raise_log(ValueError("n should be a positive integer."), logger)
-        self._raise_if_not_within(start_ts)
-
-        if isinstance(start_ts, int | np.int64):
-            return self[pd.RangeIndex(start=start_ts, stop=start_ts + n)]
-        elif isinstance(start_ts, pd.Timestamp):
-            # get first timestamp greater or equal to start_ts
-            tss = self._get_first_timestamp_after(start_ts)
-            point_index = self.get_index_at_point(tss)
-            return self[point_index : point_index + n]
-        else:
-            raise_log(
-                ValueError("start_ts must be an int or a pandas Timestamp."), logger
-            )
+        pass
 
     def slice_n_points_before(self, end_ts: pd.Timestamp | int, n: int) -> Self:
         """Return a slice of the series ending at `end_ts` (inclusive) and having at most `n` points.
@@ -2706,21 +2390,7 @@ class TimeSeries:
         TimeSeries
             A new series, with length at most `n`, ending at `end_ts`.
         """
-        if n <= 0:
-            raise_log(ValueError("n should be a positive integer."), logger)
-        self._raise_if_not_within(end_ts)
-
-        if isinstance(end_ts, int | np.int64):
-            return self[pd.RangeIndex(start=end_ts - n + 1, stop=end_ts + 1)]
-        elif isinstance(end_ts, pd.Timestamp):
-            # get last timestamp smaller or equal to start_ts
-            tss = self._get_last_timestamp_before(end_ts)
-            point_index = self.get_index_at_point(tss)
-            return self[max(0, point_index - n + 1) : point_index + 1]
-        else:
-            raise_log(
-                ValueError("start_ts must be an int or a pandas Timestamp."), logger
-            )
+        pass
 
     def slice_intersect(self, other: Self) -> Self:
         """Return a slice of the series where the time index was intersected with the `other` series.
@@ -2840,21 +2510,7 @@ class TimeSeries:
         TimeSeries
             A new series where NaN-containing entries at start and end were removed.
         """
-        if self.is_probabilistic:
-            raise_log(
-                ValueError("`strip` cannot be applied to stochastic TimeSeries"), logger
-            )
-
-        first_finite_row, last_finite_row = _finite_rows_boundaries(
-            self.values(copy=False), how=how
-        )
-
-        return self.__class__(
-            times=self._time_index[first_finite_row : last_finite_row + 1],
-            values=self._values[first_finite_row : last_finite_row + 1],
-            components=self.components,
-            **self._attrs,
-        )
+        pass
 
     def longest_contiguous_slice(
         self, max_gap_size: int = 0, mode: str = "all"
@@ -2882,31 +2538,7 @@ class TimeSeries:
         --------
         TimeSeries.gaps : return the gaps in the TimeSeries
         """
-        if not (np.isnan(self._values)).any():
-            return self.copy()
-        stripped_series = self.strip()
-        gaps = stripped_series.gaps(mode=mode)
-        relevant_gaps = gaps[gaps["gap_size"] > max_gap_size]
-
-        curr_slice_start = stripped_series.start_time()
-        max_size = pd.Timedelta(days=0) if self._has_datetime_index else 0
-        max_slice_start = None
-        max_slice_end = None
-        for index, row in relevant_gaps.iterrows():
-            # evaluate size of the current slice. the slice ends one time step before row['gap_start']
-            curr_slice_end = row["gap_start"] - self.freq
-            size = curr_slice_end - curr_slice_start
-            if size > max_size:
-                max_size = size
-                max_slice_start = curr_slice_start
-                max_slice_end = row["gap_start"] - self._freq
-            curr_slice_start = row["gap_end"] + self._freq
-
-        if stripped_series.end_time() - curr_slice_start > max_size:
-            max_slice_start = curr_slice_start
-            max_slice_end = self.end_time()
-
-        return stripped_series[max_slice_start:max_slice_end]
+        pass
 
     def rescale_with_value(self, value_at_first_step: float) -> Self:
         """Return a new series, which is a multiple of this series such that the first value is `value_at_first_step`.
@@ -2923,15 +2555,7 @@ class TimeSeries:
         TimeSeries
             A new series, where the first value is `value_at_first_step` and other values have been scaled accordingly.
         """
-        if (self._values[0, :, :] == 0).any():
-            raise_log(ValueError("Cannot rescale with first value `0`."), logger)
-        coef = value_at_first_step / self._values[:1]
-        return self.__class__(
-            times=self._time_index,
-            values=self._values * coef,
-            components=self.components,
-            **self._attrs,
-        )
+        pass
 
     def shift(self, n: int) -> Self:
         """Return a new series where the time index was shifted by `n` steps.
@@ -2951,35 +2575,7 @@ class TimeSeries:
         TimeSeries
             A new series, with a shifted time index.
         """
-        if not isinstance(n, int | np.int64):
-            logger.warning(
-                f"TimeSeries.shift(): converting n to int from {n} to {int(n)}"
-            )
-            n = int(n)
-
-        try:
-            self._time_index[-1] + n * self.freq
-        except pd.errors.OutOfBoundsDatetime:
-            raise_log(
-                OverflowError(
-                    f"the add operation between {n * self.freq} and {self.time_index[-1]} will "
-                    "overflow"
-                ),
-                logger,
-            )
-
-        if self.has_range_index:
-            new_time_index = self._time_index + n * self.freq
-        else:
-            new_time_index = self._time_index.map(lambda ts: ts + n * self.freq)
-            if new_time_index.freq is None:
-                new_time_index.freq = self.freq
-        return self.__class__(
-            times=new_time_index,
-            values=self._values,
-            components=self.components,
-            **self._attrs,
-        )
+        pass
 
     def diff(
         self,
@@ -3194,14 +2790,7 @@ class TimeSeries:
         TimeSeries.concatenate : concatenate another series along a given axis.
         TimeSeries.append : append another series along the time axis.
         """
-        if not isinstance(other, self.__class__):
-            raise_log(
-                ValueError(
-                    f"`other` to prepend must be a {self.__class__.__name__} object."
-                ),
-                logger,
-            )
-        return other.append(self)
+        pass
 
     def prepend_values(self, values: np.ndarray) -> Self:
         """Return a new series with `values` prepended to this series along the time axis (added to the beginning).
@@ -3222,36 +2811,7 @@ class TimeSeries:
         --------
         TimeSeries.append_values : append the values of another series along the time axis.
         """
-        if len(values) == 0:
-            return self.copy()
-
-        values = np.array(values) if not isinstance(values, np.ndarray) else values
-        values = expand_arr(values, ndim=len(DIMS))
-        if not values.shape[1:] == self._values.shape[1:]:
-            raise_log(
-                ValueError(
-                    f"The (expanded) values must have the same number of components and samples "
-                    f"(second and third dims) as the series to prepend to. "
-                    f"Received shape: {values.shape}, expected: {self._values.shape}"
-                ),
-                logger=logger,
-            )
-
-        idx = generate_index(
-            end=self.start_time() - self.freq,
-            length=len(values),
-            freq=self.freq,
-            name=self._time_index.name,
-        )
-
-        return self.prepend(
-            self.__class__(
-                times=idx,
-                values=values,
-                components=self.columns,
-                **self._attrs,
-            )
-        )
+        pass
 
     def with_times_and_values(
         self,
@@ -3467,14 +3027,7 @@ class TimeSeries:
         >>> series.metadata
         {'name': 'my_series'}
         """
-        return self.__class__(
-            times=self._time_index,
-            values=self._values,
-            components=self.components,
-            static_covariates=self.static_covariates,
-            hierarchy=self.hierarchy,
-            metadata=metadata,
-        )
+        pass
 
     def stack(self, other: Self) -> Self:
         """Return a new series with the `other` series stacked to this series along the component axis.
@@ -3507,34 +3060,7 @@ class TimeSeries:
         TimeSeries
             A new series with the specified columns dropped.
         """
-        if isinstance(col_names, str):
-            col_names = [col_names]
-
-        comp_list = self.components.tolist()
-        if not all([x in comp_list for x in col_names]):
-            raise_log(
-                ValueError(
-                    "Some column names in `col_names` don't exist in the time series."
-                ),
-                logger,
-            )
-        indexer = []
-        for idx, col in enumerate(comp_list):
-            if col not in col_names:
-                indexer.append(idx)
-
-        return self.__class__(
-            times=self._time_index,
-            values=self._values[:, indexer],
-            components=self.components[indexer],
-            static_covariates=(
-                self.static_covariates.iloc[indexer]
-                if self.static_covariates is not None
-                else None
-            ),
-            hierarchy=None,
-            metadata=self.metadata,
-        )
+        pass
 
     def univariate_component(self, index: str | int) -> Self:
         """Return a new univariate series with a selected component.
@@ -3551,8 +3077,7 @@ class TimeSeries:
         TimeSeries
             A new series with a selected component.
         """
-
-        return self[index if isinstance(index, str) else self.components[index]]
+        pass
 
     def add_datetime_attribute(
         self,
@@ -3595,18 +3120,7 @@ class TimeSeries:
         TimeSeries
             A new series with an added datetime attribute component(s).
         """
-        self._assert_deterministic()
-        from darts.utils import timeseries_generation as tg
-
-        return self.stack(
-            tg.datetime_attribute_timeseries(
-                self.time_index,
-                attribute=attribute,
-                one_hot=one_hot,
-                cyclic=cyclic,
-                tz=tz,
-            )
-        )
+        pass
 
     def add_holidays(
         self,
@@ -3641,18 +3155,7 @@ class TimeSeries:
         TimeSeries
             A new series with an added holiday component.
         """
-        self._assert_deterministic()
-        from darts.utils import timeseries_generation as tg
-
-        return self.stack(
-            tg.holidays_timeseries(
-                self.time_index,
-                country_code=country_code,
-                prov=prov,
-                state=state,
-                tz=tz,
-            )
-        )
+        pass
 
     def resample(
         self,
@@ -3765,7 +3268,7 @@ class TimeSeries:
         bool
             Whether `ts` is contained within the interval of this series.
         """
-        return self.time_index[0] <= ts <= self.time_index[-1]
+        pass
 
     def map(
         self,
@@ -3821,53 +3324,7 @@ class TimeSeries:
                [0.03225806],
                [0.06451613]])
         """
-        if not isinstance(fn, Callable):
-            raise_log(TypeError("fn must be a callable"), logger)
-
-        if isinstance(fn, np.ufunc):
-            if fn.nin == 1 and fn.nout == 1:
-                num_args = 1
-            elif fn.nin == 2 and fn.nout == 1:
-                num_args = 2
-            else:
-                raise_log(
-                    ValueError(
-                        "fn must have either one or two arguments and return a single value"
-                    ),
-                    logger,
-                )
-        else:
-            try:
-                num_args = len(signature(fn).parameters)
-            except ValueError:
-                raise_log(
-                    ValueError(
-                        "inspect.signature(fn) failed. Try wrapping fn in a lambda, e.g. lambda x: fn(x)"
-                    ),
-                    logger,
-                )
-
-        if num_args == 1:  # apply fn on values directly
-            values = fn(self._values)
-        elif num_args == 2:
-            # apply function on (times, values)
-            values = fn(self._time_index, self._values)
-        else:
-            raise_log(ValueError("fn must accept either one or two arguments"), logger)
-
-        if values.shape != self.shape:
-            raise_log(
-                ValueError(
-                    f"fn must return an array of shape `{self.shape}`. Received shape `{values.shape}`"
-                )
-            )
-
-        return self.__class__(
-            times=self._time_index,
-            values=values,
-            components=self.components,
-            **self._attrs,
-        )
+        pass
 
     def window_transform(
         self,
@@ -3999,361 +3456,7 @@ class TimeSeries:
             expanding_sum_3_comp_2 (i.e., window_mode= expanding, function_name = sum, window_size=3,
             original_comp_name=comp_2). For user-defined functions, function_name = udf.
         """
-        VALID_BFILL_NA = {"bfill", "backfill"}
-        VALID_TREAT_NA = VALID_BFILL_NA.union({"dropna"})
-
-        PD_WINDOW_OPERATIONS = {
-            "rolling": pd.DataFrame.rolling,
-            "expanding": pd.DataFrame.expanding,
-            "ewm": pd.DataFrame.ewm,
-        }
-
-        # helper function to read and format kwargs
-        def _get_kwargs(transformation, forecasting_safe):
-            """
-            Builds the kwargs dictionary for the transformation function.
-
-            Parameters
-            ----------
-            transformation
-                The transformation dictionary.
-            builtins
-                The built-in transformations read from the WindowTransformer class.
-
-            Returns
-            -------
-            dict, dict
-                The kwargs dictionaries for both the function group and the specific function.
-            """
-
-            # take expanding as the default window operation if not specified, safer than rolling
-            mode = transformation.get("mode", "expanding")
-            if mode not in PD_WINDOW_OPERATIONS.keys():
-                raise_log(
-                    ValueError(
-                        f"Invalid window operation: '{mode}'. Must be one of {PD_WINDOW_OPERATIONS.keys()}."
-                    ),
-                    logger,
-                )
-            window_mode = PD_WINDOW_OPERATIONS[mode]
-
-            # minimum number of observations in window required to have a value (otherwise result in NaN)
-            if "min_periods" not in transformation:
-                transformation["min_periods"] = 0 if mode == "ewm" else 1
-
-            if mode == "rolling":
-                # pandas default for 'center' is False, no need to set it explicitly
-                if "center" in transformation:
-                    if transformation["center"] and forecasting_safe:
-                        raise_log(
-                            ValueError(
-                                "When `forecasting_safe` is True, `center` must be False."
-                            ),
-                            logger,
-                        )
-
-            if isinstance(transformation["function"], Callable):
-                fn = "apply"
-                udf = transformation["function"]
-                # make sure that we provide a numpy array to the user function, "raw": True
-                if "raw" not in transformation:
-                    transformation["raw"] = True
-            elif isinstance(transformation["function"], str):
-                fn = transformation["function"]
-            else:
-                raise_log(
-                    ValueError(
-                        "Transformation function must be a string or a callable. "
-                        "String can be the name of any function available for pandas window. "
-                        "A list of those function can be found in the `documentation "
-                        "<https://pandas.pydata.org/pandas-docs/stable/reference/window.html>`."
-                    ),
-                    logger,
-                )
-
-            available_keys = set(transformation.keys()) - {
-                "function",
-                "group",
-                "components",
-                "function_name",
-            }
-
-            window_mode_expected_args = set(window_mode.__code__.co_varnames)
-            window_mode_available_keys = window_mode_expected_args.intersection(
-                available_keys
-            )
-
-            window_mode_available_kwargs = {
-                k: v
-                for k, v in transformation.items()
-                if k in window_mode_available_keys
-            }
-
-            available_keys -= window_mode_available_keys
-
-            function_expected_args = set(
-                getattr(
-                    getattr(pd.DataFrame(), window_mode.__name__)(
-                        **window_mode_available_kwargs
-                    ),
-                    fn,
-                ).__code__.co_varnames
-            )
-
-            function_available_keys = function_expected_args.intersection(
-                set(available_keys)
-            )
-
-            function_available_kwargs = {
-                k: v for k, v in transformation.items() if k in function_available_keys
-            }
-
-            available_keys -= function_available_keys
-
-            udf_expected_args = set(udf.__code__.co_varnames) if fn == "apply" else None
-            udf_available_keys = (
-                udf_expected_args.intersection(set(available_keys))
-                if fn == "apply"
-                else None
-            )
-
-            udf_kwargs = (
-                {k: v for k, v in transformation.items() if k in udf_available_keys}
-                if fn == "apply"
-                else None
-            )
-
-            function_available_kwargs.update(
-                {"func": udf, "kwargs": udf_kwargs} if fn == "apply" else {}
-            )
-
-            return (window_mode.__name__, window_mode_available_kwargs), (
-                fn,
-                function_available_kwargs,
-            )
-
-        # make sure we have a list in transforms
-        if isinstance(transforms, dict):
-            transforms = [transforms]
-
-        # check if some transformations are applied to the same components
-        overlapping_transforms = False
-        transformed_components = set()
-        for tr in transforms:
-            if not isinstance(tr, dict):
-                raise_log(
-                    ValueError("Every entry in `transforms` must be a dictionary"),
-                    logger,
-                )
-            tr_comps = set(tr["components"] if "components" in tr else self.components)
-            if len(transformed_components.intersection(tr_comps)) > 0:
-                overlapping_transforms = True
-            transformed_components = transformed_components.union(tr_comps)
-
-        if keep_names and overlapping_transforms:
-            raise_log(
-                ValueError(
-                    "Cannot keep the original component names as some transforms are overlapping "
-                    "(applied to the same components). Set `keep_names` to `False`."
-                ),
-                logger,
-            )
-
-        # actually, this could be allowed to allow transformation "in place"?
-        # keep_non_transformed can be changed to False/ignored if the transforms are not partial
-        if keep_names and keep_non_transformed:
-            raise_log(
-                ValueError(
-                    "`keep_names = True` and `keep_non_transformed = True` cannot be used together."
-                ),
-                logger,
-            )
-
-        partial_transforms = transformed_components != set(self.components)
-        new_hierarchy = None
-        convert_hierarchy = False
-        comp_names_map = dict()
-        if self.hierarchy:
-            # the partial_transform covers for scenario keep_non_transformed = True
-            if len(transforms) > 1 or partial_transforms:
-                logger.warning(
-                    "The hierarchy cannot be retained, either because there is more than one transform or "
-                    "because the transform is not applied to all the components of the series."
-                )
-            else:
-                convert_hierarchy = True
-
-        if not all([isinstance(tr, dict) for tr in transforms]):
-            raise_log(
-                ValueError(
-                    "`transforms` must be a non-empty dictionary or a non-empty list of dictionaries."
-                ),
-                logger,
-            )
-
-        # read series DataFrame
-        ts_df = self.to_dataframe(copy=False, suppress_warnings=True)
-
-        # store some original attributes of the series
-        original_components = self.components
-        n_samples = self.n_samples
-        original_index = self._time_index
-
-        resulting_transformations = pd.DataFrame()
-        new_columns = []
-        added_na = []
-
-        # run through all transformations in transforms
-        for transformation in transforms:
-            if "components" in transformation:
-                if isinstance(transformation["components"], str):
-                    transformation["components"] = [transformation["components"]]
-                comps_to_transform = transformation["components"]
-
-            else:
-                comps_to_transform = original_components
-
-            df_cols = ts_df.columns
-
-            if not self.is_deterministic:
-                filter_df_columns = [
-                    df_col
-                    for df_col in df_cols
-                    if re.sub("_s.*$", "", df_col) in comps_to_transform
-                ]
-
-            else:
-                filter_df_columns = [df_col for df_col in comps_to_transform]
-
-            (window_mode, window_mode_kwargs), (fn, function_kwargs) = _get_kwargs(
-                transformation, forecasting_safe
-            )
-
-            closed = transformation.get("closed", None)
-            if not include_current:
-                if window_mode == "rolling":
-                    shifts = 0 if closed == "left" else 1  # avoid shifting twice
-                else:
-                    shifts = 1
-            else:
-                shifts = 0
-
-            resulting_transformations = pd.concat(
-                [
-                    resulting_transformations,
-                    getattr(
-                        getattr(ts_df[filter_df_columns], window_mode)(
-                            **window_mode_kwargs
-                        ),
-                        fn,
-                    )(**function_kwargs).shift(periods=shifts),
-                ],
-                axis=1,
-            )
-            min_periods = transformation["min_periods"]
-            # set new columns names
-            fn_name = transformation.get("function_name")
-            if fn_name:
-                function_name = fn_name
-            else:
-                function_name = fn if fn != "apply" else "udf"
-            name_prefix = (
-                f"{window_mode}_{function_name}"
-                f"{'_' + str(transformation['window']) if 'window' in transformation else ''}"
-                f"{'_' + str(min_periods) if min_periods > 1 else ''}"
-            )
-
-            if keep_names:
-                new_columns.extend(comps_to_transform)
-            else:
-                names_w_prefix = [
-                    f"{name_prefix}_{comp_name}" for comp_name in comps_to_transform
-                ]
-                new_columns.extend(names_w_prefix)
-                if convert_hierarchy:
-                    comp_names_map.update({
-                        c_name: new_c_name
-                        for c_name, new_c_name in zip(
-                            comps_to_transform, names_w_prefix
-                        )
-                    })
-
-            # track how many NaN rows are added by each transformation on each transformed column
-            # NaNs would appear only if user changes "min_periods" to else than 1, if not,
-            # by default there should be no NaNs unless the original series starts with NaNs (those would be maintained)
-            total_na = min_periods + shifts + (closed == "left")
-            added_na.extend([
-                total_na - 1 if min_periods > 0 else total_na for _ in filter_df_columns
-            ])
-
-        # keep all original components
-        if keep_non_transformed:
-            resulting_transformations = pd.concat(
-                [resulting_transformations, ts_df], axis=1
-            )
-            new_columns.extend(original_components)
-
-        # Treat NaNs that were introduced by the transformations only
-        # Default to leave NaNs
-        if isinstance(treat_na, str):
-            if treat_na not in VALID_TREAT_NA:
-                raise_log(
-                    ValueError(
-                        f"`treat_na` must be one of {VALID_TREAT_NA} or a scalar, but found {treat_na}",
-                    ),
-                    logger,
-                )
-
-            if treat_na in VALID_BFILL_NA and forecasting_safe:
-                raise_log(
-                    ValueError(
-                        "when `forecasting_safe` is True, back filling NaNs is not allowed as "
-                        "it risks contaminating past time steps with future values."
-                    ),
-                    logger,
-                )
-
-        if isinstance(treat_na, int | float) or (treat_na in VALID_BFILL_NA):
-            for i in range(0, len(added_na), n_samples):
-                s_idx = added_na[i : (i + n_samples)][0]
-                value = (
-                    treat_na
-                    if isinstance(treat_na, int | float)
-                    else resulting_transformations.values[s_idx, i : (i + n_samples)]
-                )
-                resulting_transformations.iloc[:s_idx, i : (i + n_samples)] = value
-        elif treat_na == "dropna":
-            # can only drop the NaN rows that are common among the columns
-            drop_before_index = original_index[np.min(added_na)]
-            resulting_transformations = resulting_transformations.loc[
-                drop_before_index:
-            ]
-
-        # revert DataFrame to TimeSeries
-        new_index = original_index.__class__(resulting_transformations.index)
-
-        if convert_hierarchy:
-            if keep_names:
-                new_hierarchy = self.hierarchy
-            else:
-                new_hierarchy = {
-                    comp_names_map[k]: [comp_names_map[old_name] for old_name in v]
-                    for k, v in self.hierarchy.items()
-                }
-
-        transformed_time_series = TimeSeries(
-            times=new_index,
-            values=resulting_transformations.values.reshape(
-                len(new_index), -1, n_samples
-            ),
-            components=new_columns,
-            static_covariates=self.static_covariates,
-            hierarchy=new_hierarchy,
-            metadata=self.metadata,
-            copy=False,
-        )
-
-        return transformed_time_series
+        pass
 
     def to_json(self) -> str:
         """Return a JSON string representation of the deterministic series.
@@ -4372,19 +3475,7 @@ class TimeSeries:
         --------
         TimeSeries.from_json : Create a TimeSeries from a JSON string.
         """
-        result = json.loads(
-            self.to_dataframe().to_json(orient="split", date_format="iso")
-        )
-        if self.static_covariates is not None:
-            result["static_covariates"] = json.loads(
-                self.static_covariates.to_json(orient="split")
-            )
-        if self.hierarchy is not None:
-            result["hierarchy"] = self.hierarchy
-        if self.metadata is not None:
-            result["metadata"] = self.metadata
-
-        return json.dumps(result)
+        pass
 
     def to_csv(self, *args, **kwargs):
         """Write the deterministic series to a CSV file.
@@ -4395,15 +3486,7 @@ class TimeSeries:
         ----------
         .. [1] https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.to_csv.html?highlight=to_csv
         """
-        if not self.is_deterministic:
-            raise_log(
-                ValueError(
-                    "Writing to csv is only supported for deterministic time series "
-                    "(a series with only one sample per time and component)."
-                )
-            )
-
-        self.to_dataframe().to_csv(*args, **kwargs)
+        pass
 
     def to_pickle(self, path: str, protocol: int = pickle.HIGHEST_PROTOCOL):
         """Save the series in pickle format.
@@ -4415,9 +3498,7 @@ class TimeSeries:
         protocol : integer, default highest
             pickling protocol. The default is best in most cases, use it only if having backward compatibility issues
         """
-
-        with open(path, "wb") as fh:
-            pickle.dump(self, fh, protocol=protocol)
+        pass
 
     def plot(
         self,
@@ -4490,25 +3571,7 @@ class TimeSeries:
         matplotlib.axes.Axes
             Either the passed `ax` axis, a newly created one if `new_plot=True`, or the existing one.
         """
-        from darts.utils._plotting import plot as _plot
-
-        return _plot(
-            self,
-            new_plot=new_plot,
-            central_quantile=central_quantile,
-            low_quantile=low_quantile,
-            high_quantile=high_quantile,
-            default_formatting=default_formatting,
-            title=title,
-            label=label,
-            max_nr_components=max_nr_components,
-            ax=ax,
-            alpha=alpha,
-            color=color,
-            c=c,
-            *args,
-            **kwargs,
-        )
+        pass
 
     def plotly(
         self,
@@ -4576,23 +3639,7 @@ class TimeSeries:
         plotly.graph_objects.Figure
             The Plotly figure object containing the plot. Call `.show()` on the returned figure to display it.
         """
-        from darts.utils._plotting import plotly as _plotly
-
-        return _plotly(
-            self,
-            fig=fig,
-            central_quantile=central_quantile,
-            low_quantile=low_quantile,
-            high_quantile=high_quantile,
-            title=title,
-            label=label,
-            max_nr_components=max_nr_components,
-            alpha=alpha,
-            color=color,
-            c=c,
-            downsample_threshold=downsample_threshold,
-            **kwargs,
-        )
+        pass
 
     def with_columns_renamed(
         self, col_names: list[str] | str, col_names_new: list[str] | str
@@ -4745,14 +3792,7 @@ class TimeSeries:
         TimeSeries
             A new series with sum applied to the indicated axis.
         """
-        values = self._values.sum(axis=axis, keepdims=True)
-        times, components = self._get_agg_dims("components_sum", axis)
-        return self.__class__(
-            times=times,
-            values=values,
-            components=components,
-            **(self._attrs if axis != 1 else dict()),
-        )
+        pass
 
     def min(self, axis: int = 2) -> Self:
         """Return a new series with the minimum computed over the specified `axis`.
@@ -4774,14 +3814,7 @@ class TimeSeries:
         TimeSeries
             A new series with min applied to the indicated axis.
         """
-        values = self._values.min(axis=axis, keepdims=True)
-        times, components = self._get_agg_dims("components_min", axis)
-        return self.__class__(
-            times=times,
-            values=values,
-            components=components,
-            **(self._attrs if axis != 1 else dict()),
-        )
+        pass
 
     def max(self, axis: int = 2) -> Self:
         """Return a new series with the maximum computed over the specified `axis`.
@@ -4803,14 +3836,7 @@ class TimeSeries:
         TimeSeries
             A new series with max applied to the indicated axis.
         """
-        values = self._values.max(axis=axis, keepdims=True)
-        times, components = self._get_agg_dims("components_max", axis)
-        return self.__class__(
-            times=times,
-            values=values,
-            components=components,
-            **(self._attrs if axis != 1 else dict()),
-        )
+        pass
 
     def quantile(self, q: float | Sequence[float] = 0.5, **kwargs) -> Self:
         """Return a deterministic series with the desired quantile(s) `q` of each component computed over the samples
@@ -4906,9 +3932,7 @@ class TimeSeries:
         TimeSeries
             A new series containing the standard deviation of each component.
         """
-        self._assert_stochastic()
-        vals = self._values.std(axis=2, ddof=ddof, keepdims=True)
-        return self.with_values(vals)
+        pass
 
     def skew(self, **kwargs) -> Self:
         """Return a deterministic series with the skew of each component computed over the samples of the
@@ -4926,11 +3950,7 @@ class TimeSeries:
         TimeSeries
             A new series containing the skew of each component.
         """
-        from scipy.stats import skew
-
-        self._assert_stochastic()
-        vals = np.expand_dims(skew(self._values, axis=2, **kwargs), axis=2)
-        return self.with_values(vals)
+        pass
 
     def kurtosis(self, **kwargs) -> Self:
         """Return a deterministic series with the kurtosis of each component computed over the samples of the
@@ -4948,11 +3968,7 @@ class TimeSeries:
         TimeSeries
             A new series containing the kurtosis of each component.
         """
-        from scipy.stats import kurtosis
-
-        self._assert_stochastic()
-        vals = np.expand_dims(kurtosis(self._values, axis=2, **kwargs), axis=2)
-        return self.with_values(vals)
+        pass
 
     """
     Dunder methods
@@ -4963,33 +3979,7 @@ class TimeSeries:
         other: Self | xr.DataArray | np.ndarray,
     ) -> Self:
         """Extract values from another series or array and check for compatible shapes."""
-
-        if isinstance(other, TimeSeries):
-            other_vals = other._values
-        elif isinstance(other, np.ndarray):
-            other_vals = other
-        else:
-            other_vals = other.values
-
-        t, c, s = self.shape
-        other_shape = other_vals.shape
-        if not (
-            # can combine arrays if shapes are equal (t, c, s)
-            other_shape == (t, c, s)
-            # or broadcast [t, 1, 1] onto [t, c, s]
-            or other_shape == (t, 1, 1)
-            # or broadcast [t, c, 1] onto [t, c, s]
-            or other_shape == (t, c, 1)
-            # or broadcast [t, 1, s] onto [t, c, s]
-            or other_shape == (t, 1, s),
-        ):
-            raise_log(
-                ValueError(
-                    "Attempted to perform operation on two TimeSeries of unequal shapes."
-                ),
-                logger=logger,
-            )
-        return other_vals
+        pass
 
     @classmethod
     def _fill_missing_dates(
@@ -5027,51 +4017,7 @@ class TimeSeries:
         tuple[pandas.DatetimeIndex | pandas.RangeIndex, numpy.ndarray]
             The `times` with inserted missing dates and `values` with `numpy.nan` for the newly inserted dates.
         """
-
-        if freq is not None:
-            return cls._restore_from_frequency(times=times, values=values, freq=freq)
-
-        if len(times) <= 2:
-            raise_log(
-                ValueError(
-                    "Input time series must be of (length>=3) when fill_missing_dates=True and freq=None."
-                ),
-                logger,
-            )
-
-        times, values = cls._sort_index(times=times, values=values)
-
-        if isinstance(times, pd.DatetimeIndex):
-            has_datetime_index = True
-            observed_freqs = cls._observed_freq_datetime_index(times)
-        else:  # integer index (non RangeIndex)
-            has_datetime_index = False
-            observed_freqs = cls._observed_freq_integer_index(times)
-
-        if not len(observed_freqs) == 1:
-            offset_alias_info = (
-                (
-                    " For more information about frequency aliases, read "
-                    "https://pandas.pydata.org/pandas-docs/stable/user_guide/timeseries.html#offset-aliases"
-                )
-                if has_datetime_index
-                else ""
-            )
-            raise_log(
-                ValueError(
-                    f"Could not observe an inferred frequency. An explicit frequency must be evident over a span of "
-                    f"at least 3 consecutive time stamps in the input data. {offset_alias_info}"
-                    if not len(observed_freqs)
-                    else f"Could not find a unique inferred frequency (not constant). Observed frequencies: "
-                    f"{observed_freqs}. If any of those is the actual frequency, try passing it with "
-                    f"`fill_missing_dates=True` and `freq=your_frequency`.{offset_alias_info}"
-                ),
-                logger,
-            )
-
-        freq = observed_freqs.pop()
-
-        return cls._restore_from_frequency(times=times, values=values, freq=freq)
+        pass
 
     @staticmethod
     def _sort_index(
@@ -5082,10 +4028,7 @@ class TimeSeries:
 
         Only performed if `times` is not already monotonically increasing.
         """
-        if times.is_monotonic_increasing:
-            return times, values
-        times, idx_sorted = times.sort_values(return_indexer=True)
-        return times, values[idx_sorted]
+        pass
 
     @staticmethod
     def _observed_freq_datetime_index(index: pd.DatetimeIndex) -> set:
@@ -5095,20 +4038,7 @@ class TimeSeries:
 
         Assumes that `index` is sorted in ascending order.
         """
-        # find unique time deltas indices from three consecutive time stamps
-        _, unq_td_index = np.unique(
-            np.stack([(index[1:-1] - index[:-2]), (index[2:] - index[1:-1])]),
-            return_index=True,
-            axis=1,
-        )
-
-        # for each unique index, take one example including the left time stamp, and one including the right
-        steps = np.column_stack([index[unq_td_index + i] for i in range(3)])
-
-        # find all unique inferred frequencies
-        observed_freqs = {pd.infer_freq(step) for step in steps}
-        observed_freqs.discard(None)
-        return observed_freqs
+        pass
 
     @staticmethod
     def _observed_freq_integer_index(index: pd.Index) -> set:
@@ -5118,7 +4048,7 @@ class TimeSeries:
 
         Assumes that `index` is sorted in ascending order.
         """
-        return set(index[1:] - index[:-1])
+        pass
 
     @classmethod
     def _restore_range_indexed(
@@ -5131,25 +4061,7 @@ class TimeSeries:
         An integer `pandas.Index` can be converted to a `pandas.RangeIndex`, if the sorted index has a constant step
         size. Raises a `ValueError` otherwise.
         """
-        times, values = cls._sort_index(times=times, values=values)
-        observed_freqs = cls._observed_freq_integer_index(times)
-        if len(observed_freqs) != 1:
-            raise_log(
-                ValueError(
-                    f"Could not convert integer index to a `pandas.RangeIndex`. Found non-unique step "
-                    f"sizes/frequencies: `{observed_freqs}`. If any of those is the actual frequency, "
-                    f"try passing it with `fill_missing_dates=True` and `freq=your_frequency`."
-                ),
-                logger=logger,
-            )
-        freq = observed_freqs.pop()
-        times = pd.RangeIndex(
-            start=min(times),
-            stop=max(times) + freq,
-            step=freq,
-            name=times.name,
-        )
-        return times, values
+        pass
 
     @classmethod
     def _restore_from_frequency(
@@ -5183,52 +4095,7 @@ class TimeSeries:
         tuple[pandas.DatetimeIndex | pandas.RangeIndex, numpy.ndarray]
             The resampled `times` with frequency `freq` and `values` with `numpy.nan` for the newly inserted dates.
         """
-        times, values = cls._sort_index(times=times, values=values)
-
-        resampled_times = pd.Series(index=times, dtype="object")
-        if isinstance(times, pd.DatetimeIndex):
-            has_datetime_index = True
-            resampled_times = resampled_times.asfreq(freq)
-        else:  # integer index (non RangeIndex) -> resampled to RangeIndex
-            has_datetime_index = False
-            resampled_times = resampled_times.reindex(
-                range(min(times), max(times) + freq, freq)
-            )
-        # check if new time index with inferred frequency contains all input data
-        contains_all_data = times.isin(resampled_times.index).all()
-        if not contains_all_data:
-            offset_alias_info = (
-                (
-                    " For more information about frequency aliases, read "
-                    "https://pandas.pydata.org/pandas-docs/stable/user_guide/timeseries.html#offset-aliases"
-                )
-                if has_datetime_index
-                else ""
-            )
-            raise_log(
-                ValueError(
-                    f"Could not correctly fill missing {'dates' if has_datetime_index else 'indices'} with the "
-                    f"observed/passed {'frequency' if has_datetime_index else 'step size'} `freq='{freq}'`. "
-                    f"Not all input {'time stamps' if has_datetime_index else 'indices'} contained in the newly "
-                    f"created TimeSeries.{offset_alias_info}"
-                ),
-                logger,
-            )
-        # convert to float as for instance integer arrays cannot accept nans
-        dtype = (
-            values.dtype
-            if (
-                np.issubdtype(values.dtype, np.float32)
-                or np.issubdtype(values.dtype, np.float64)
-            )
-            else np.float64
-        )
-        resampled_values = np.empty(
-            shape=((len(resampled_times),) + values.shape[1:]), dtype=dtype
-        )
-        resampled_values[:] = np.nan
-        resampled_values[resampled_times.index.isin(times)] = values
-        return resampled_times.index, resampled_values
+        pass
 
     @staticmethod
     def _get_axis(axis: int | str) -> int:
@@ -5553,32 +4420,7 @@ class TimeSeries:
         return str(self)
 
     def _repr_html_(self):
-        values_str, info_str = self._get_values_repr("html")
-
-        representation = make_paragraph(values_str, margin_left="0") + make_paragraph(
-            info_str
-        )
-        if self.static_covariates is not None:
-            representation += make_collapsible_section(
-                "Static covariates",
-                self.static_covariates.to_html(max_rows=10, max_cols=10)
-                if self.static_covariates is not None
-                else "&lt;empty&gt;",
-                open_by_default=True,
-            )
-        if self.hierarchy is not None:
-            representation += make_collapsible_section(
-                "Hierarchy",
-                f"{format_dict(self.hierarchy, render_html=True)}",
-                open_by_default=True,
-            )
-        if self.metadata is not None:
-            representation += make_collapsible_section(
-                "Metadata",
-                f"{format_dict(self.metadata, render_html=True)}",
-                open_by_default=True,
-            )
-        return representation
+        pass
 
     def _get_values_repr(self, repr_type: str) -> tuple[str, str]:
         """Create a representation of the TimeSeries values.
@@ -5678,24 +4520,10 @@ class TimeSeries:
         """
 
         def _check_dt():
-            if not self._has_datetime_index:
-                raise_log(
-                    ValueError(
-                        "Attempted indexing a series with a DatetimeIndex or a timestamp, "
-                        "but the series uses a RangeIndex."
-                    ),
-                    logger,
-                )
+            pass
 
         def _check_range():
-            if self._has_datetime_index:
-                raise_log(
-                    ValueError(
-                        "Attempted indexing a series with a RangeIndex, "
-                        "but the series uses a DatetimeIndex."
-                    ),
-                    logger,
-                )
+            pass
 
         adapt_covs_on_component = (
             True
@@ -6215,34 +5043,7 @@ def to_group_dataframe(
     DataFrame
         A long DataFrame representation of the input sequence of `TimeSeries` in the specified `backend`.
     """
-
-    backend = Implementation.from_backend(backend)
-
-    if isinstance(series, TimeSeries):
-        series = [series]
-
-    df = []
-    group_col = add_group_col if isinstance(add_group_col, str) else "group"
-    for idx, series_ in enumerate(series):
-        df_ = series_.to_dataframe(
-            copy=copy,
-            backend=backend,
-            time_as_index=time_as_index,
-            suppress_warnings=suppress_warnings,
-            add_static_covariates=add_static_covariates,
-            add_metadata=add_metadata,
-        )
-        df_ = nw.from_native(df_)
-        if add_group_col:
-            df_ = df_.with_columns(nw.lit(idx).alias(group_col))
-        df.append(df_)
-
-    df = nw.concat(df).to_native()
-
-    # pandas keeps the row index of each df, reset it here if it does not represent the time index
-    if backend.is_pandas() and not time_as_index:
-        df.reset_index(inplace=True, drop=True)
-    return df
+    pass
 
 
 def _finite_rows_boundaries(
@@ -6260,58 +5061,14 @@ def _finite_rows_boundaries(
         Define if the entries containing `NaN` in all the components ('all') or in any of the components ('any')
         should be stripped. Default: 'all'
     """
-    dims = values.shape
-
-    if len(dims) > 3:
-        raise_log(
-            ValueError(f"Expected 1D to 3D array, received {len(dims)}D array"), logger
-        )
-
-    finite_rows = ~np.isnan(values)
-
-    if len(dims) == 3:
-        finite_rows = finite_rows.all(axis=2)
-
-    if len(dims) > 1 and dims[1] > 1:
-        if how == "any":
-            finite_rows = finite_rows.all(axis=1)
-        elif how == "all":
-            finite_rows = finite_rows.any(axis=1)
-        else:
-            raise_log(
-                ValueError(
-                    f"`how` parameter value not recognized, should be either 'all' or 'any', "
-                    f"received {how}"
-                )
-            )
-
-    first_finite_row = finite_rows.argmax()
-    last_finite_row = len(finite_rows) - finite_rows[::-1].argmax() - 1
-
-    return first_finite_row, last_finite_row
+    pass
 
 
 def _clean_components(components: pd.Index) -> pd.Index:
     """Return a `pandas.Index` with unique string component / column names"""
-    # convert everything to string if needed
-    clist = [(col if isinstance(col, str) else str(col)) for col in components]
-
-    has_duplicate = len(set(clist)) != len(clist)
-    while has_duplicate:
-        # we may have to loop several times (e.g. we could have components ["0", "0_1", "0"] and not
-        # noticing when renaming the last "0" into "0_1" that "0_1" already exists...)
-        name_to_occurence = defaultdict(int)
-        for i in range(len(clist)):
-            name_to_occurence[clist[i]] += 1
-
-            if name_to_occurence[clist[i]] > 1:
-                clist[i] = clist[i] + f"_{name_to_occurence[clist[i]] - 1}"
-
-        has_duplicate = len(set(clist)) != len(clist)
-
-    return pd.Index(clist)
+    pass
 
 
 def _is_xarray(obj) -> bool:
     """Check if *obj* is an xarray type without importing xarray."""
-    return type(obj).__module__.startswith("xarray")
+    pass

@@ -87,40 +87,7 @@ class AnomalyScorer(ABC):
         TimeSeriesLike
             (Sequence of) anomaly score time series
         """
-        called_with_single_series = isinstance(series, TimeSeries)
-        series, pred_series = series2seq(series), series2seq(pred_series)
-        name, pred_name = "series", "pred_series"
-        _assert_same_length(series, pred_series, name, pred_name)
-
-        pred_scores = []
-        for actual, pred in zip(series, pred_series):
-            _sanity_check_two_series(actual, pred, name, pred_name)
-            index = actual.slice_intersect_times(pred, copy=False)
-            self._check_window_size(index)
-            scores = self._score_core_from_prediction(
-                vals=actual.slice_intersect_values(pred),
-                pred_vals=pred.slice_intersect_values(actual),
-            )
-            scores = TimeSeries(
-                values=scores,
-                times=index,
-                copy=False,
-            )
-
-            if self.window > 1:
-                # apply a moving average with window size `self.window` to the anomaly scores starting at `self.window`;
-                # series of length `n` will be transformed into a series of length `n-self.window+1`.
-                scores = scores.window_transform(
-                    transforms={
-                        "window": self.window,
-                        "function": "mean",
-                        "mode": "rolling",
-                        "min_periods": self.window,
-                    },
-                    treat_na="dropna",
-                )
-            pred_scores.append(scores)
-        return pred_scores[0] if called_with_single_series else pred_scores
+        pass
 
     def eval_metric_from_prediction(
         self,
@@ -158,14 +125,7 @@ class AnomalyScorer(ABC):
             A sequence of sequences of metric values for a sequence of multivariate `series`.
             The outer sequence is over the series, and inner sequence is over the series' components/columns.
         """
-        self._check_univariate_scorer(anomalies)
-        pred_scores = self.score_from_prediction(series, pred_series)
-        return eval_metric_from_scores(
-            anomalies=anomalies,
-            pred_scores=pred_scores,
-            window=self.window,
-            metric=metric,
-        )
+        pass
 
     def show_anomalies_from_prediction(
         self,
@@ -211,44 +171,22 @@ class AnomalyScorer(ABC):
         component_wise
             If True, will separately plot each component in case of multivariate anomaly detection.
         """
-        series = _check_input(series, name="series", num_series_expected=1)[0]
-        pred_series = _check_input(
-            pred_series, name="pred_series", num_series_expected=1
-        )[0]
-        pred_scores = self.score_from_prediction(series, pred_series)
-
-        if title is None:
-            title = f"Anomaly results by scorer {str(self)}"
-
-        if scorer_name is None:
-            scorer_name = [f"anomaly score by {str(self)}"]
-
-        return show_anomalies_from_scores(
-            series=series,
-            anomalies=anomalies,
-            pred_series=pred_series,
-            pred_scores=pred_scores,
-            window=self.window,
-            names_of_scorers=scorer_name,
-            title=title,
-            metric=metric,
-            component_wise=component_wise,
-        )
+        pass
 
     @property
     def is_probabilistic(self) -> bool:
         """Whether the scorer expects a probabilistic prediction as the first input."""
-        return False
+        pass
 
     @property
     def is_univariate(self) -> bool:
         """Whether the Scorer is a univariate scorer."""
-        return self._is_univariate
+        pass
 
     @property
     def is_trainable(self) -> bool:
         """Whether the scorer is trainable."""
-        return False
+        pass
 
     @abstractmethod
     def __str__(self):
@@ -275,34 +213,11 @@ class AnomalyScorer(ABC):
             False -> when the scorer will return a series that has the
                 same number of components as the input (can be univariate or multivariate).
         """
-
-        def _check_univariate(s: TimeSeries):
-            """Checks if `anomalies` contains only univariate series, which
-            is required if any of the scorers returns a univariate score.
-            """
-            if self.is_univariate and not s.width == 1:
-                raise_log(
-                    ValueError(
-                        f"Scorer {str(self)} will return a univariate anomaly score series (width=1). "
-                        f"Found a multivariate `anomalies`. "
-                        f"The evaluation of the accuracy cannot be computed between the two series."
-                    ),
-                    logger=logger,
-                )
-
-        _ = _check_input(anomalies, name="anomalies", extra_checks=_check_univariate)
+        pass
 
     def _check_window_size(self, series: Sequence):
         """Checks if the parameter window is less or equal than the length of the given series"""
-        if not self.window <= len(series):
-            raise_log(
-                ValueError(
-                    f"Window size {self.window} is greater than the targeted series length {len(series)}, "
-                    f"must be lower or equal. Decrease the window size or increase the length series "
-                    f"input to score on."
-                ),
-                logger=logger,
-            )
+        pass
 
     def _assert_stochastic(self, series: np.ndarray, name_series: str):
         """Checks if the series is stochastic (number of samples is larger than one)."""
@@ -317,27 +232,11 @@ class AnomalyScorer(ABC):
 
     def _extract_deterministic_series(self, series: TimeSeries, name_series: str):
         """Extract a deterministic series from `series` (quantile=0.5 if `series` is probabilistic)."""
-        if series.is_deterministic:
-            return series
-
-        logger.warning(
-            f"Scorer {str(self)} is expecting `{name_series}` to be a (sequence of) deterministic "
-            f"timeseries (number of samples must be equal to 1, found: {series.n_samples}). The series "
-            f"will be converted to a deterministic series by taking the median of the samples.",
-        )
-        return series.quantile(q=0.5)
+        pass
 
     def _extract_deterministic_values(self, series: np.ndarray, name_series: str):
         """Extract deterministic values from `series` (quantile=0.5 if `series` is probabilistic)."""
-        if series.shape[2] == 1:
-            return series
-
-        logger.warning(
-            f"Scorer {str(self)} is expecting `{name_series}` to be a (sequence of) deterministic "
-            f"timeseries (number of samples must be equal to 1, found: {series.shape[2]}). The series "
-            f"will be converted to a deterministic series by taking the median of the samples.",
-        )
-        return np.expand_dims(np.quantile(series, q=0.5, axis=2), -1)
+        pass
 
 
 class FittableAnomalyScorer(AnomalyScorer):
@@ -481,16 +380,7 @@ class FittableAnomalyScorer(AnomalyScorer):
         TimeSeriesLike
             (Sequence of) anomaly score time series
         """
-        self._check_fit_called()
-
-        called_with_single_series = isinstance(series, TimeSeries)
-        series = _check_input(
-            series, name="series", extra_checks=self._check_window_size
-        )
-        series = [self._extract_deterministic_series(s, "series") for s in series]
-
-        pred_scores = self._score_core(series)
-        return pred_scores[0] if called_with_single_series else pred_scores
+        pass
 
     def score_from_prediction(
         self,
@@ -520,15 +410,7 @@ class FittableAnomalyScorer(AnomalyScorer):
         TimeSeriesLike
             (Sequence of) anomaly score time series
         """
-        self._check_fit_called()
-
-        called_with_single_series = isinstance(series, TimeSeries)
-        series = _check_input(series, "series")
-        pred_series = _check_input(pred_series, "pred_series")
-
-        diff = self._diff_series(series, pred_series)
-        pred_scores = self.score(diff)
-        return pred_scores[0] if called_with_single_series else pred_scores
+        pass
 
     def eval_metric(
         self,
@@ -563,16 +445,7 @@ class FittableAnomalyScorer(AnomalyScorer):
             A sequence of sequences of scores for a sequence of multivariate `series` series.
             Gives a score for each series (outer sequence) and component (inner sequence).
         """
-        anomalies = series2seq(anomalies)
-        self._check_univariate_scorer(anomalies)
-        pred_scores = self.score(series)
-        window = 1 if self.window_agg else self.window
-        return eval_metric_from_scores(
-            anomalies=anomalies,
-            pred_scores=pred_scores,
-            window=window,
-            metric=metric,
-        )
+        pass
 
     def show_anomalies(
         self,
@@ -617,35 +490,12 @@ class FittableAnomalyScorer(AnomalyScorer):
         component_wise
             If True, will separately plot each component in case of multivariate anomaly detection.
         """
-        series = _check_input(series, name="series", num_series_expected=1)[0]
-        pred_scores = self.score(series)
-
-        if title is None:
-            title = f"Anomaly results by scorer {str(self)}"
-
-        if scorer_name is None:
-            scorer_name = f"anomaly score by {str(self)}"
-
-        if self.window_agg:
-            window = 1
-        else:
-            window = self.window
-
-        return show_anomalies_from_scores(
-            series=series,
-            anomalies=anomalies,
-            pred_scores=pred_scores,
-            window=window,
-            names_of_scorers=scorer_name,
-            title=title,
-            metric=metric,
-            component_wise=component_wise,
-        )
+        pass
 
     @property
     def is_trainable(self) -> bool:
         """Whether the Scorer is trainable."""
-        return True
+        pass
 
     @abstractmethod
     def _fit_core(self, series: Sequence[TimeSeries], *args, **kwargs):
@@ -718,35 +568,11 @@ class FittableAnomalyScorer(AnomalyScorer):
         over the anomaly score series. The return anomaly score represents the abnormality
         of each timestamp.
         """
-        # TODO: can we use window_transform here?
-        scores_point_wise = []
-        for score in scores:
-            score_vals = score.all_values(copy=False)
-            mean_score = np.empty(score_vals.shape)
-            for idx_point in range(len(score)):
-                # "look ahead window" to account for the "look behind window" of the scorer
-                mean_score[idx_point] = score_vals[idx_point : idx_point + window].mean(
-                    axis=0
-                )
-            score_point_wise = TimeSeries(
-                times=score.time_index,
-                values=mean_score,
-                components=score.components,
-                copy=False,
-                **score._attrs,
-            )
-            scores_point_wise.append(score_point_wise)
-        return scores_point_wise
+        pass
 
     def _check_fit_called(self):
         """Checks if the scorer has been fitted before calling its `score()` function."""
-        if not self._fit_called:
-            raise_log(
-                ValueError(
-                    f"The Scorer {str(self)} has not been fitted yet. Call `fit()` first."
-                ),
-                logger=logger,
-            )
+        pass
 
 
 class WindowedAnomalyScorer(FittableAnomalyScorer):
@@ -816,40 +642,7 @@ class WindowedAnomalyScorer(FittableAnomalyScorer):
         self, series: Sequence[TimeSeries], *args, **kwargs
     ) -> Sequence[TimeSeries]:
         """Apply the scorer (sub) model scoring method on the series components"""
-        _ = _check_input(series, "series", width_expected=self.width_trained_on)
-        if self.is_univariate or series[0].width == 1:
-            # n series * (time, components, samples) -> (n series * (time - (window - 1)),)
-            score_vals = self._model_score_method(
-                model=self.model,
-                data=self._tabularize_series(series, component_wise=False),
-            )
-            # (n series * (time - (window - 1)),) -> (components=1, n series * (time - (window - 1)))
-            score_vals = np.expand_dims(score_vals, 0)
-        else:
-            # parallelize scoring of components by the corresponding sub-model
-            score_iterator = zip(
-                self.model,
-                self._tabularize_series(series, component_wise=True),
-            )
-            input_iterator = _build_tqdm_iterator(
-                score_iterator, verbose=False, desc=None, total=len(self.model)
-            )
-            # n series * (time, components, samples) -> (components, n series * (time - (window - 1)))
-            score_vals = np.array(
-                _parallel_apply(
-                    input_iterator,
-                    self._model_score_method,
-                    n_jobs=self._n_jobs,
-                    fn_args=args,
-                    fn_kwargs=kwargs,
-                )
-            )
-        # (components, n series * (time - (window - 1))) -> n series * (time - (window - 1), components)
-        score_series = self._convert_tabular_to_series(series, score_vals)
-        if self.window > 1 and self.window_agg:
-            return self._fun_window_agg(score_series, self.window)
-        else:
-            return score_series
+        pass
 
     def _tabularize_series(
         self, series: Sequence[TimeSeries], component_wise: bool
@@ -895,30 +688,7 @@ class WindowedAnomalyScorer(FittableAnomalyScorer):
         is given, each series will be concatenated by its components. The function aims to split the anomaly score at
         the proper indexes to create an anomaly score for each series.
         """
-        if not self.is_univariate or self.is_univariate and series[0].width == 1:
-            # number of input components matches output components, we can generate a new series
-            # with the same attrs, and component names
-            keep_components = True
-        else:
-            # otherwise, create a clean new series
-            keep_components = False
-
-        # (components, n series * (time - (window - 1))) -> (n series * (time - (window - 1)), components)
-        score_vals = score_vals.T
-        result = []
-        idx = 0
-        # (n series * (time - (window - 1)), components) -> n series * (time - (window - 1), components)
-        for s in series:
-            kwargs = {"components": s.components, **s._attrs} if keep_components else {}
-            result.append(
-                TimeSeries(
-                    times=s._time_index[self.window - 1 :],
-                    values=score_vals[idx : idx + len(s) - self.window + 1, :],
-                    **kwargs,
-                )
-            )
-            idx += len(s) - self.window + 1
-        return result
+        pass
 
 
 class NLLScorer(AnomalyScorer):
@@ -939,7 +709,7 @@ class NLLScorer(AnomalyScorer):
 
     @property
     def is_probabilistic(self) -> bool:
-        return True
+        pass
 
     def _score_core_from_prediction(
         self,
@@ -966,18 +736,7 @@ class NLLScorer(AnomalyScorer):
         -------
         TimeSeries
         """
-        vals = self._extract_deterministic_values(vals, "series")
-        self._assert_stochastic(pred_vals, "pred_series")
-
-        np_anomaly_scores = []
-        for component_idx in range(pred_vals.shape[1]):
-            np_anomaly_scores.append(
-                self._score_core_nllikelihood(
-                    vals[:, component_idx].squeeze(-1),
-                    pred_vals[:, component_idx],
-                )
-            )
-        return np.array(np_anomaly_scores).T
+        pass
 
     @abstractmethod
     def _score_core_nllikelihood(

@@ -322,13 +322,7 @@ class _TimesFM2p5Module(PLForecastingModule):
         return renormed_outputs
 
     def _compute_loss(self, output, target, criterion, sample_weight):
-        if self.training:
-            # compute loss on pre-trained quantiles
-            return self._finetuning_likelihood.compute_loss(
-                output, target, sample_weight
-            )
-        else:
-            return super()._compute_loss(output, target, criterion, sample_weight)
+        pass
 
 
 class TimesFM2p5Model(FoundationModel):
@@ -665,8 +659,8 @@ class TimesFM2p5Model(FoundationModel):
 
     @property
     def supports_past_covariates(self) -> bool:
-        return False
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return False
+        pass

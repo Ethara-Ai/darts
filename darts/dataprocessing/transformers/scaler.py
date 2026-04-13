@@ -129,36 +129,13 @@ class Scaler(FittableDataTransformer, InvertibleDataTransformer):
     def ts_transform(
         series: TimeSeries, params: Mapping[str, Any], **kwargs
     ) -> TimeSeries:
-        transformer = params["fitted"]
-
-        tr_out = transformer.transform(Scaler.stack_samples(series))
-
-        transformed_vals = Scaler.unstack_samples(tr_out, series=series)
-
-        return TimeSeries(
-            times=series.time_index,
-            values=transformed_vals,
-            components=series.components,
-            copy=False,
-            **series._attrs,
-        )
+        pass
 
     @staticmethod
     def ts_inverse_transform(
         series: TimeSeries, params: Mapping[str, Any], *args, **kwargs
     ) -> TimeSeries:
-        transformer = params["fitted"]
-
-        tr_out = transformer.inverse_transform(Scaler.stack_samples(series))
-        inv_transformed_vals = Scaler.unstack_samples(tr_out, series=series)
-
-        return TimeSeries(
-            times=series.time_index,
-            values=inv_transformed_vals,
-            components=series.components,
-            copy=False,
-            **series._attrs,
-        )
+        pass
 
     @staticmethod
     def ts_fit(
@@ -167,11 +144,4 @@ class Scaler(FittableDataTransformer, InvertibleDataTransformer):
         *args,
         **kwargs,
     ) -> Any:
-        transformer = deepcopy(params["fixed"]["transformer"])
-        # If `global_fit` is `True`, then `series` will be ` Sequence[TimeSeries]`;
-        # otherwise, `series` is a single `TimeSeries`:
-        if isinstance(series, TimeSeries):
-            series = [series]
-        vals = np.concatenate([Scaler.stack_samples(ts) for ts in series], axis=0)
-        scaler = transformer.fit(vals)
-        return scaler
+        pass

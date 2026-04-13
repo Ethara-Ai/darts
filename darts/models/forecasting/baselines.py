@@ -42,7 +42,7 @@ class NaiveMean(LocalForecastingModel):
 
     @property
     def supports_multivariate(self) -> bool:
-        return True
+        pass
 
     def fit(self, series: TimeSeries, verbose: bool | None = None):
         super().fit(series, verbose=verbose)
@@ -99,11 +99,11 @@ class NaiveSeasonal(LocalForecastingModel):
 
     @property
     def supports_multivariate(self) -> bool:
-        return True
+        pass
 
     @property
     def _target_window_lengths(self):
-        return max(self.K, 3), 0
+        pass
 
     def fit(self, series: TimeSeries, verbose: bool | None = None):
         super().fit(series, verbose=verbose)
@@ -152,7 +152,7 @@ class NaiveDrift(LocalForecastingModel):
 
     @property
     def supports_multivariate(self) -> bool:
-        return True
+        pass
 
     def fit(self, series: TimeSeries, verbose: bool | None = None):
         super().fit(series, verbose=verbose)
@@ -210,11 +210,11 @@ class NaiveMovingAverage(LocalForecastingModel):
 
     @property
     def supports_multivariate(self) -> bool:
-        return True
+        pass
 
     @property
     def _target_window_lengths(self):
-        return self.input_chunk_length, 0
+        pass
 
     def __str__(self):
         return f"NaiveMovingAverage({self.input_chunk_length})"

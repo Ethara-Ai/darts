@@ -426,11 +426,11 @@ class Prophet(FutureCovariatesLocalForecastingModel):
 
     @property
     def supports_multivariate(self) -> bool:
-        return False
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
-        return True
+        pass
 
     def _stochastic_samples(self, predict_df, n_samples) -> np.ndarray:
         """Returns stochastic forecast of `n_samples` samples.
@@ -470,11 +470,7 @@ class Prophet(FutureCovariatesLocalForecastingModel):
 
         Methods of the base Prophet model can be accessed with self.model.method() (i.e. self.model.plot_components())
         """
-        super().predict(n, future_covariates, num_samples=1, verbose=verbose)
-
-        predict_df = self._generate_predict_df(n=n, future_covariates=future_covariates)
-
-        return self.model.predict(predict_df, vectorized=True)
+        pass
 
     def add_seasonality(
         self,
@@ -612,12 +608,7 @@ class Prophet(FutureCovariatesLocalForecastingModel):
     @staticmethod
     def _extract_auto_seasonality(prophet_kwargs: dict) -> list:
         """Returns the automatically added seasonalities by Prophet's base model based on kwargs of model creation"""
-        auto_seasonalities = []
-        for auto_seasonality in ["daily", "weekly", "yearly"]:
-            s_name = auto_seasonality + "_seasonality"
-            if not (s_name in prophet_kwargs and not prophet_kwargs[s_name]):
-                auto_seasonalities.append(auto_seasonality)
-        return auto_seasonalities
+        pass
 
     @staticmethod
     def _freq_to_days(freq: str) -> float:
@@ -695,10 +686,4 @@ class Prophet(FutureCovariatesLocalForecastingModel):
     @property
     def _supports_range_index(self) -> bool:
         """Prophet does not support integer range index."""
-        raise_if(
-            True,
-            "Prophet does not support integer range index. The index of the TimeSeries must be of type "
-            "pandas.DatetimeIndex",
-            logger,
-        )
-        return False
+        pass

@@ -1499,16 +1499,16 @@ class ConformalModel(GlobalForecastingModel, ABC):
         non-conformity scores."""
 
     def _historical_forecasts_sanity_checks(self, *args: Any, **kwargs: Any) -> None:
-        super()._historical_forecasts_sanity_checks(*args, **kwargs, is_conformal=True)
+        pass
 
     @property
     def output_chunk_length(self) -> int | None:
         # conformal models can predict any horizon if the calibration set is large enough
-        return None
+        pass
 
     @property
     def output_chunk_shift(self) -> int:
-        return self.model.output_chunk_shift
+        pass
 
     @property
     def _model_encoder_settings(self):
@@ -1526,63 +1526,63 @@ class ConformalModel(GlobalForecastingModel, ABC):
         int | None,
         int,
     ]:
-        return self.model.extreme_lags
+        pass
 
     @property
     def _target_window_lengths(self) -> tuple[int, int]:
-        return self.model._target_window_lengths
+        pass
 
     @property
     def min_train_samples(self) -> int:
-        return self.cal_length or 1
+        pass
 
     @property
     def supports_multivariate(self) -> bool:
-        return self.model.supports_multivariate
+        pass
 
     @property
     def supports_past_covariates(self) -> bool:
-        return self.model.supports_past_covariates
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return self.model.supports_future_covariates
+        pass
 
     @property
     def supports_static_covariates(self) -> bool:
-        return self.model.supports_static_covariates
+        pass
 
     @property
     def supports_sample_weight(self) -> bool:
-        return self.model.supports_sample_weight
+        pass
 
     @property
     def supports_likelihood_parameter_prediction(self) -> bool:
-        return True
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
-        return True
+        pass
 
     @property
     def uses_past_covariates(self) -> bool:
-        return self.model.uses_past_covariates
+        pass
 
     @property
     def uses_future_covariates(self) -> bool:
-        return self.model.uses_future_covariates
+        pass
 
     @property
     def uses_static_covariates(self) -> bool:
-        return self.model.uses_static_covariates
+        pass
 
     @property
     def considers_static_covariates(self) -> bool:
-        return self.model.considers_static_covariates
+        pass
 
     @property
     def likelihood(self) -> Likelihood:
-        return self._likelihood
+        pass
 
 
 class ConformalNaiveModel(ConformalModel):
@@ -1715,7 +1715,7 @@ class ConformalNaiveModel(ConformalModel):
 
     @property
     def _residuals_metric(self) -> tuple[METRIC_TYPE, dict | None]:
-        return (metrics.ae if self.symmetric else metrics.err), None
+        pass
 
 
 class ConformalQRModel(ConformalModel):
@@ -1877,10 +1877,7 @@ class ConformalQRModel(ConformalModel):
 
     @property
     def _residuals_metric(self) -> tuple[METRIC_TYPE, dict | None]:
-        return metrics.incs_qr, {
-            "q_interval": self.q_interval,
-            "symmetric": self.symmetric,
-        }
+        pass
 
 
 def _get_calibration_hfc_start(

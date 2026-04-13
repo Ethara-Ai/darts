@@ -109,7 +109,7 @@ _NF_MODEL_RINORM_PARAMS = {
 
 def _build_exog_list(prefix: str, n_components: int) -> list[str]:
     """Utility function to create pseudo *_exog_list inputs expected by NeuralForecast"""
-    return [f"{prefix}_{i}" for i in range(n_components)]
+    pass
 
 
 class _PseudoLoss(BasePointLoss):
@@ -668,87 +668,23 @@ class NeuralForecastModel(MixedCovariatesTorchModel):
 
     @staticmethod
     def _import_nf_model_class(model: str) -> type[BaseModel]:
-        import neuralforecast.models
-
-        try:
-            model_class = getattr(neuralforecast.models, model)
-        except AttributeError:
-            raise_log(
-                ValueError(
-                    f"Could not find a NeuralForecast model class named `{model}` in `neuralforecast.models`."
-                ),
-                logger,
-            )
-        return model_class
+        pass
 
     def _validate_nf_model_class(self, name: str = "model") -> None:
-        if not issubclass(self.nf_model_class, BaseModel):
-            raise_log(
-                ValueError(
-                    f"`{name}` must be a NeuralForecast base model class,  but got {type(self.nf_model_class)}."
-                ),
-                logger,
-            )
+        pass
 
     def _validate_nf_model_params(
         self,
         use_reversible_instance_norm: bool,
     ) -> None:
         # check all provided parameters are valid parameters for the nf_model_class
-        signature = inspect.signature(self.nf_model_class.__init__)
-        valid_param_names = set(signature.parameters.keys())
-        valid_param_names.discard("self")
-        invalid_params = set(self.nf_model_params.keys()) - valid_param_names
-        if len(invalid_params) > 0:
-            raise_log(
-                ValueError(
-                    f"The following parameters are not valid for the provided NeuralForecast model "
-                    f"{self.nf_model_class.__name__} and should be removed from `model_kwargs`: {invalid_params}"
-                ),
-                logger,
-            )
-
-        # remove ignored params
-        ignored_params_in_use = sorted(
-            _NF_MODEL_IGNORED_PARAMS.intersection(self.nf_model_params.keys())
-        )
-        if len(ignored_params_in_use) > 0:
-            logger.warning(
-                f"The following NeuralForecast model parameters will be ignored "
-                f"as they are either managed by Darts or not relevant: {ignored_params_in_use}"
-            )
-            for param in ignored_params_in_use:
-                self.nf_model_params.pop(param)
-
-        # warn if RINorm is enabled for NF model while `use_reversible_instance_norm` is enabled for the PL module
-        if use_reversible_instance_norm:
-            self._check_rinorm_compatibility(signature)
+        pass
 
     def _check_rinorm_compatibility(
         self,
         signature: inspect.Signature,
     ) -> None:
-        for rinorm_name in _NF_MODEL_RINORM_PARAMS:
-            rinorm_param = signature.parameters.get(rinorm_name)
-            if rinorm_param is None:
-                continue
-            if self.nf_model_params.get(rinorm_name, rinorm_param.default):
-                logger.warning(
-                    f"NeuralForecast model's `{rinorm_name}=True` may be incompatible with "
-                    f"Darts's `use_reversible_instance_norm=True` since they "
-                    f"both apply reversible instance normalization to the target series. "
-                    f"If you experience issues, please consider setting one of them to `False`."
-                )
-
-        # Models like `RMoK` has RINorm always enabled and
-        # can only be inferred from the presence of `revin_affine` parameter
-        rinorm_param = signature.parameters.get("revin_affine")
-        if rinorm_param is not None:
-            logger.warning(
-                "NeuralForecast model has reversible instance normalization enabled and "
-                "may be incompatible with Darts' `use_reversible_instance_norm=True`. "
-                "If you experience issues, please consider setting `use_reversible_instance_norm=False`."
-            )
+        pass
 
     def _update_nf_model_params(
         self,
@@ -757,9 +693,7 @@ class NeuralForecastModel(MixedCovariatesTorchModel):
         random_state: int | None,
     ) -> None:
         # set `input_size` and `h` to match the `input_chunk_length` and `output_chunk_length` of the PL module
-        self.nf_model_params["input_size"] = input_chunk_length
-        self.nf_model_params["h"] = output_chunk_length
-        self.nf_model_params["random_seed"] = random_state
+        pass
 
     def _create_model(self, train_sample: TorchTrainingSample) -> PLForecastingModule:
         # unpack train sample
@@ -807,12 +741,12 @@ class NeuralForecastModel(MixedCovariatesTorchModel):
 
     @property
     def supports_past_covariates(self) -> bool:
-        return self.nf_model_class.EXOGENOUS_HIST
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return self.nf_model_class.EXOGENOUS_FUTR
+        pass
 
     @property
     def supports_static_covariates(self) -> bool:
-        return self.nf_model_class.EXOGENOUS_STAT
+        pass

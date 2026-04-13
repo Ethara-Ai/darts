@@ -64,67 +64,10 @@ class SplitTimeSeriesSequence(Sequence):
         self._horizontal_split_index = None
 
     def _get_horizontal_split_index(self):
-        if not self._horizontal_split_index:
-            if 0 < self.test_size < 1:
-                self._horizontal_split_index = int(
-                    len(self.data) * (1 - self.test_size)
-                )
-            else:
-                self._horizontal_split_index = len(self.data) - self.test_size
-
-        return self._horizontal_split_index
+        pass
 
     def _get_vertical_split_indices(self, ts_length):
-        if self.vertical_split_type == SIMPLE:
-            if 0 < self.test_size < 1:
-                test_size = int(ts_length * self.test_size)
-            else:
-                test_size = self.test_size
-
-            test_start_index = ts_length - test_size
-            train_end_index = test_start_index
-
-            if test_start_index < 0:
-                raise AttributeError("`test_size` is bigger then timeseries length")
-
-        else:
-            # model-aware split
-
-            # an example on how these are calculated:
-            # test_size = 4
-            # input_size = 5 (-)
-            # horizon = 3 (+)
-            # len(data) = 16 (*)
-
-            # 0         5         10          15 <- index
-            # * * * * * * * * * * * * * * * *
-            #                 - - - - - + + +   < test sample 1
-            #               - - - - - + + +     < test sample 2
-            #             - - - - - + + +       < test sample 3
-            #           - - - - - + + +         < test sample 4
-            #           ^         ^
-            #           |         train_end_index = 10 (note the [:train_end_index] slice stops at 9)
-            #           test_start_index = 5
-
-            if 0 < self.test_size < 1:
-                test_size = int((ts_length - self.horizon) * self.test_size)
-            else:
-                test_size = self.test_size
-
-            train_end_index = ts_length - self.horizon - test_size + 1
-            test_start_index = (
-                ts_length - self.horizon - self.input_size - test_size + 1
-            )
-
-            if train_end_index < 0:
-                train_end_index = 0
-
-            if train_end_index < self.input_size + self.horizon:
-                # Note: note that we don't have to check for test_start_index < 0 because train_end_index will always
-                # raise exception first.
-                raise AttributeError("Not enough data to create training and test sets")
-
-        return train_end_index, test_start_index
+        pass
 
     def __getitem__(self, i: int) -> TimeSeries:
         if self.axis == 0:
@@ -170,40 +113,7 @@ class SplitTimeSeriesSequence(Sequence):
         tuple[TimeSeries, TimeSeries]
         | tuple[Sequence[TimeSeries], Sequence[TimeSeries]]
     ):
-        if not isinstance(data, Sequence):
-            axis = 1
-            data = [data]  # convert to sequence for unified processing later
-            single_timeseries = True
-        else:
-            single_timeseries = False
-
-        train_set = cls(
-            type="train",
-            data=data,
-            test_size=test_size,
-            axis=axis,
-            input_size=input_size,
-            horizon=horizon,
-            vertical_split_type=vertical_split_type,
-        )
-
-        test_set = cls(
-            type="test",
-            data=data,
-            test_size=test_size,
-            axis=axis,
-            input_size=input_size,
-            horizon=horizon,
-            vertical_split_type=vertical_split_type,
-        )
-
-        if single_timeseries:
-            return train_set[0], test_set[0]
-        else:
-            if lazy:
-                return train_set, test_set
-            else:
-                return list(train_set), list(test_set)
+        pass
 
 
 def train_test_split(
@@ -268,7 +178,4 @@ def train_test_split(
     tuple of two Sequence[TimeSeries], or tuple of two Timeseries
         Training and test datasets tuple.
     """
-
-    return SplitTimeSeriesSequence.make_splitter(
-        data, test_size, axis, input_size, horizon, vertical_split_type, lazy
-    )
+    pass

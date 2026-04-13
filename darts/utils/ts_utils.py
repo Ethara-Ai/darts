@@ -30,8 +30,7 @@ class SeriesType(Enum):
     SEQ_SEQ = 2  # `Sequence[Sequence[TimeSeries]]`
 
     def _check_member(self, other):
-        if self.__class__ is not other.__class__:
-            raise_log(ValueError("`other` must be a `SeriesType` enum."), logger=logger)
+        pass
 
     def __eq__(self, other):
         self._check_member(other)
@@ -253,13 +252,4 @@ def retain_period_common_to_all(series: list[TimeSeries]) -> list[TimeSeries]:
     List[TimeSeries]
         A list of series, where each series have the same span
     """
-
-    last_first = max(map(lambda s: s.start_time(), series))
-    first_last = min(map(lambda s: s.end_time(), series))
-
-    if last_first >= first_last:
-        raise_log(
-            ValueError("The provided time series must have nonzero overlap"), logger
-        )
-
-    return list(map(lambda s: s.slice(last_first, first_last), series))
+    pass

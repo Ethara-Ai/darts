@@ -255,7 +255,7 @@ class _TCNModule(PLForecastingModule):
 
     @property
     def first_prediction_index(self) -> int:
-        return -self.output_chunk_length
+        pass
 
 
 class TCNModel(PastCovariatesTorchModel):

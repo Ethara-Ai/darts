@@ -258,40 +258,7 @@ class CatBoostModel(SKLearnModelWithCategoricalFeatures):
         multi_models: bool,
         quantiles: list[float] | None = None,
     ):
-        if likelihood == "RMSEWithUncertainty":
-            # RMSEWithUncertainty returns mean and variance which is equivalent to gaussian
-            likelihood = "gaussian"
-
-        self._likelihood = _get_likelihood(
-            likelihood=likelihood,
-            n_outputs=output_chunk_length if multi_models else 1,
-            quantiles=quantiles,
-            available_likelihoods=[
-                LikelihoodType.Gaussian,
-                LikelihoodType.Poisson,
-                LikelihoodType.Quantile,
-                LikelihoodType.MultiQuantile,
-            ],
-        )
-
-        if likelihood is None:
-            return
-
-        likelihood_map = {
-            "quantile": None,
-            "poisson": "Poisson",
-            "gaussian": "RMSEWithUncertainty",
-        }
-        # set `loss_function` and `._model_container` as per the likelihood instance
-        if isinstance(self._likelihood, MultiQuantileRegression):
-            # this condition must come before `QuantileRegression` because
-            # `MultiQuantileRegression` is a subclass of `QuantileRegression`
-            quantiles_str = ", ".join(f"{q:.3f}" for q in self._likelihood.quantiles)
-            self.kwargs["loss_function"] = f"MultiQuantile:alpha={quantiles_str}"
-        elif isinstance(self._likelihood, QuantileRegression):
-            self._model_container = _QuantileModelContainer()
-        else:
-            self.kwargs["loss_function"] = likelihood_map[likelihood]
+        pass
 
     def fit(
         self,
@@ -443,26 +410,24 @@ class CatBoostModel(SKLearnModelWithCategoricalFeatures):
 
     @property
     def _supports_val_series(self) -> bool:
-        return True
+        pass
 
     @property
     def val_set_params(self) -> tuple[str | None, str | None]:
-        return "eval_set", "eval_sample_weight"
+        pass
 
     @property
     def _supports_native_multioutput(self) -> bool:
         # CatBoostRegressor supports multi-output natively, but only with selected loss functions
         # ("MultiRMSE", "MultiRMSEWithMissingValues", ...)
-        return CatBoostRegressor._is_multiregression_objective(
-            self.kwargs.get("loss_function")
-        )
+        pass
 
     @property
     def _categorical_fit_param(self) -> str | None:
         """
         Returns the name of the categorical features parameter from model's `fit` method .
         """
-        return "cat_features"
+        pass
 
     def _format_samples(
         self, samples: np.ndarray, labels: np.ndarray | None = None
@@ -689,11 +654,7 @@ class CatBoostClassifierModel(_ClassifierMixin, CatBoostModel):
         Check and set the likelihood.
         Only ClassProbability is supported for CatBoostClassifierModel.
         """
-        self._likelihood = _get_likelihood(
-            likelihood=likelihood,
-            n_outputs=output_chunk_length if multi_models else 1,
-            available_likelihoods=[LikelihoodType.ClassProbability],
-        )
+        pass
 
     def _format_samples(self, samples, labels=None):
         """
@@ -713,4 +674,4 @@ class CatBoostClassifierModel(_ClassifierMixin, CatBoostModel):
 
     @property
     def _supports_native_multioutput(self) -> bool:
-        return False
+        pass

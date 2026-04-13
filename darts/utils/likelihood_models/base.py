@@ -91,17 +91,17 @@ class Likelihood:
     @property
     def type(self) -> LikelihoodType:
         """Returns the likelihood type."""
-        return self._likelihood_type
+        pass
 
     @property
     def parameter_names(self) -> list[str]:
         """Returns the likelihood parameter names."""
-        return self._parameter_names
+        pass
 
     @property
     def num_parameters(self) -> int:
         """Returns the number of distribution parameters for a single target value."""
-        return len(self.parameter_names)
+        pass
 
     @staticmethod
     def _get_equality_attrs(likelihood, ignore_attrs):

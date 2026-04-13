@@ -66,15 +66,7 @@ class CostMatrix(ABC):
         -------
         CostMatrix
         """
-        density = len(window) / ((window.n + 1) * (window.m + 1))
-
-        # In the future it might be worth implementing
-        # a sparse cost matrix based on column_index/column_length
-        # that will work even for non-contiguous windows
-        if isinstance(window, CRWindow) and density < 0.5:
-            return SparseCostMatrix(window)
-        else:
-            return DenseCostMatrix(window.n, window.m)
+        pass
 
 
 class DenseCostMatrix(np.ndarray, CostMatrix):
@@ -84,7 +76,7 @@ class DenseCostMatrix(np.ndarray, CostMatrix):
         return super().__new__(self, (n + 1, m + 1), float)
 
     def to_dense(self) -> np.ndarray:
-        return self[1:, 1:]
+        pass
 
     def __iter__(self):
         for n in range(1, self.n):
@@ -108,38 +100,10 @@ class SparseCostMatrix(CostMatrix):
         self.dense = array.array("f", repeat(np.inf, len))
 
     def fill(self, value):
-        if value != np.inf:  # should already be cleared to np.inf
-            for i in range(len(self.dense)):
-                self.dense[i] = value
+        pass
 
     def to_dense(self) -> np.ndarray:
-        matrix = np.empty((self.n, self.m))
-        matrix.fill(np.inf)
-
-        if isinstance(self.window, CRWindow):
-            ranges = self.window.column_ranges
-            lengths = self.window.column_lengths()
-
-            # TODO express only in terms of numpy operations
-            for i in range(1, self.n + 1):
-                start = ranges[i * 2 + 0] - 1
-                end = ranges[i * 2 + 1] - 1
-                len = lengths[i]
-                offset = self.offsets[i]
-
-                matrix[i - 1][start:end] = self.dense[offset : offset + len]
-        else:
-            for i in range(1, self.n + 1):
-                column_start = self.offsets[i]
-
-                for j in range(1, self.m + 1):
-                    column_idx = self.window.column_index(i)
-                    if column_idx == -1:
-                        continue
-
-                    matrix[i - 1, j - 1] = self.dense[column_start + column_idx]
-
-        return matrix
+        pass
 
     # PERFORMANCE: hot functions, avoid calling functions/excessive checking
     def __getitem__(self, elem: Elem):

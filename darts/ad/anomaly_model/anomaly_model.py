@@ -166,80 +166,7 @@ class AnomalyModel(ABC):
         Sequence[Dict[str, Sequence[float]]]
             Same as for `Dict[str, float]` but for a sequence of multivariate series.
         """
-
-        def _check_univariate(s: TimeSeries):
-            """Checks if `anomalies` contains only univariate series, which
-            is required if any of the scorers returns a univariate score.
-            """
-            if self.scorers_are_univariate and not s.width == 1:
-                raise_log(
-                    ValueError(
-                        f"Anomaly model contains scorer {[s.__str__() for s in self.scorers if s.is_univariate]} "
-                        f"that will return a univariate anomaly score series (width=1). Found a multivariate "
-                        f"`anomalies`. The evaluation of the accuracy cannot be computed. If applicable, "
-                        f"think about setting the scorer parameter `componenet_wise` to True."
-                    ),
-                    logger=logger,
-                )
-
-        called_with_single_series = isinstance(series, TimeSeries)
-        # deterministic `series`
-        series = _check_input(
-            series,
-            name="series",
-            check_deterministic=True,
-        )
-        # deterministic, binary anomalies, (possibly univariate)
-        anomalies = _check_input(
-            anomalies,
-            name="anomalies",
-            check_deterministic=True,
-            check_binary=True,
-            extra_checks=_check_univariate,
-        )
-        _assert_same_length(series, anomalies, "series", "anomalies")
-
-        pred_scores = self.score(series=series, **kwargs)
-
-        # compute metric for anomaly scores
-        windows = [s.window for s in self.scorers]
-
-        # create a list of unique names for each scorer that
-        # will be used as keys for the dictionary containing
-        # the accuracy of each scorer.
-        name_scorers = []
-        for scorer in self.scorers:
-            name = scorer.__str__() + "_w=" + str(scorer.window)
-
-            if name in name_scorers:
-                i = 1
-                new_name = name + "_" + str(i)
-                while new_name in name_scorers:
-                    i = i + 1
-                    new_name = name + "_" + str(i)
-                name = new_name
-
-            name_scorers.append(name)
-
-        metric_vals = []
-        for anomalies, scores in zip(anomalies, pred_scores):
-            metric_vals.append(
-                eval_metric_from_scores(
-                    anomalies=anomalies,
-                    pred_scores=scores,
-                    window=windows,
-                    metric=metric,
-                )
-            )
-        metric_vals_pred_scores = [
-            dict(zip(name_scorers, scorer_values)) for scorer_values in metric_vals
-        ]
-
-        return (
-            metric_vals_pred_scores[0]
-            if called_with_single_series
-            else metric_vals_pred_scores
-        )
+        pass
 
     def show_anomalies(
         self,
@@ -289,44 +216,17 @@ class AnomalyModel(ABC):
         component_wise
             If True, will separately plot each component in case of multivariate anomaly detection.
         """
-        series = _check_input(series, name="series", num_series_expected=1)[0]
-        predict_kwargs = predict_kwargs if predict_kwargs is not None else {}
-        pred_scores, pred_series = self.score(
-            series,
-            return_model_prediction=True,
-            **predict_kwargs,
-            **score_kwargs,
-        )
-
-        if title is None:
-            title = f"Anomaly results ({self.model.__class__.__name__})"
-
-        if names_of_scorers is None:
-            names_of_scorers = [s.__str__() for s in self.scorers]
-
-        list_window = [s.window for s in self.scorers]
-
-        return show_anomalies_from_scores(
-            series=series,
-            anomalies=anomalies,
-            pred_series=pred_series,
-            pred_scores=pred_scores,
-            window=list_window,
-            names_of_scorers=names_of_scorers,
-            title=title,
-            metric=metric,
-            component_wise=component_wise,
-        )
+        pass
 
     @property
     def scorers_are_univariate(self):
         """Whether any of the Scorers is univariate."""
-        return any(s.is_univariate for s in self.scorers)
+        pass
 
     @property
     def scorers_are_trainable(self):
         """Whether any of the Scorers is trainable."""
-        return any(s.is_trainable for s in self.scorers)
+        pass
 
     @abstractmethod
     def _fit_core(

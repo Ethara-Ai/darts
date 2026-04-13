@@ -311,12 +311,7 @@ class SKLearnModel(GlobalForecastingModel):
         lags_past_covariates: LAGS_TYPE | None,
         lags_future_covariates: FUTURE_LAGS_TYPE | None,
     ):
-        raise_if(
-            (lags is None)
-            and (lags_future_covariates is None)
-            and (lags_past_covariates is None),
-            "At least one of `lags`, `lags_future_covariates` or `lags_past_covariates` must be not None.",
-        )
+        pass
 
     @staticmethod
     def _generate_lags(
@@ -336,139 +331,7 @@ class SKLearnModel(GlobalForecastingModel):
 
         If `output_chunk_shift > 0`, the `lags_future_covariates` are shifted into the future.
         """
-        processed_lags: dict[str, list[int]] = dict()
-        processed_component_lags: dict[str, dict[str, list[int]]] = dict()
-        for lags_values, lags_name, lags_abbrev in zip(
-            [lags, lags_past_covariates, lags_future_covariates],
-            ["lags", "lags_past_covariates", "lags_future_covariates"],
-            ["target", "past", "future"],
-        ):
-            if lags_values is None:
-                continue
-
-            # converting to dictionary to run sanity checks
-            if not isinstance(lags_values, dict):
-                lags_values = {"default_lags": lags_values}
-            elif len(lags_values) == 0:
-                raise_log(
-                    ValueError(
-                        f"When passed as a dictionary, `{lags_name}` must contain at least one key."
-                    ),
-                    logger,
-                )
-
-            invalid_type = False
-            supported_types = ""
-            min_lags = None
-            max_lags = None
-            tmp_components_lags: dict[str, list[int]] = dict()
-            for comp_name, comp_lags in lags_values.items():
-                if lags_name == "lags_future_covariates":
-                    if isinstance(comp_lags, tuple):
-                        raise_if_not(
-                            len(comp_lags) == 2
-                            and isinstance(comp_lags[0], int)
-                            and isinstance(comp_lags[1], int),
-                            f"`{lags_name}` - `{comp_name}`: tuple must be of length 2, and must contain two integers",
-                            logger,
-                        )
-
-                        raise_if(
-                            isinstance(comp_lags[0], bool)
-                            or isinstance(comp_lags[1], bool),
-                            f"`{lags_name}` - `{comp_name}`: tuple must contain integers, not bool",
-                            logger,
-                        )
-
-                        raise_if_not(
-                            comp_lags[0] >= 0 and comp_lags[1] >= 0,
-                            f"`{lags_name}` - `{comp_name}`: tuple must contain positive integers. Given: {comp_lags}.",
-                            logger,
-                        )
-                        raise_if(
-                            comp_lags[0] == 0 and comp_lags[1] == 0,
-                            f"`{lags_name}` - `{comp_name}`: tuple cannot be (0, 0) as it corresponds to an empty "
-                            f"list of lags.",
-                            logger,
-                        )
-                        tmp_components_lags[comp_name] = list(
-                            range(-comp_lags[0], comp_lags[1])
-                        )
-                    elif isinstance(comp_lags, list):
-                        for lag in comp_lags:
-                            raise_if(
-                                not isinstance(lag, int) or isinstance(lag, bool),
-                                f"`{lags_name}` - `{comp_name}`: list must contain only integers. Given: {comp_lags}.",
-                                logger,
-                            )
-                        tmp_components_lags[comp_name] = sorted(comp_lags)
-                    else:
-                        invalid_type = True
-                        supported_types = "tuple or a list"
-                else:
-                    if isinstance(comp_lags, int):
-                        raise_if_not(
-                            comp_lags > 0,
-                            f"`{lags_name}` - `{comp_name}`: integer must be strictly positive . Given: {comp_lags}.",
-                            logger,
-                        )
-                        tmp_components_lags[comp_name] = list(range(-comp_lags, 0))
-                    elif isinstance(comp_lags, list):
-                        for lag in comp_lags:
-                            raise_if(
-                                not isinstance(lag, int) or (lag >= 0),
-                                f"`{lags_name}` - `{comp_name}`: list must contain only strictly negative integers. "
-                                f"Given: {comp_lags}.",
-                                logger,
-                            )
-                        tmp_components_lags[comp_name] = sorted(comp_lags)
-                    else:
-                        invalid_type = True
-                        supported_types = "strictly positive integer or a list"
-
-                if invalid_type:
-                    raise_log(
-                        ValueError(
-                            f"`{lags_name}` - `{comp_name}`: must be either a {supported_types}. "
-                            f"Given : {type(comp_lags)}."
-                        ),
-                        logger,
-                    )
-
-                # extracting min and max lags va
-                if min_lags is None:
-                    min_lags = tmp_components_lags[comp_name][0]
-                else:
-                    min_lags = min(min_lags, tmp_components_lags[comp_name][0])
-
-                if max_lags is None:
-                    max_lags = tmp_components_lags[comp_name][-1]
-                else:
-                    max_lags = max(max_lags, tmp_components_lags[comp_name][-1])
-
-            # Check if only default lags are provided
-            has_default_lags = list(tmp_components_lags.keys()) == ["default_lags"]
-
-            # revert to shared lags logic when applicable
-            if has_default_lags:
-                processed_lags[lags_abbrev] = tmp_components_lags["default_lags"]
-            else:
-                processed_lags[lags_abbrev] = [min_lags, max_lags]
-                processed_component_lags[lags_abbrev] = tmp_components_lags
-
-            # if output chunk is shifted, shift future covariates lags with it
-            if output_chunk_shift and lags_abbrev == "future":
-                processed_lags[lags_abbrev] = [
-                    lag_ + output_chunk_shift for lag_ in processed_lags[lags_abbrev]
-                ]
-                if processed_component_lags and not has_default_lags:
-                    processed_component_lags[lags_abbrev] = {
-                        comp_: [lag_ + output_chunk_shift for lag_ in lags_]
-                        for comp_, lags_ in processed_component_lags[
-                            lags_abbrev
-                        ].items()
-                    }
-        return processed_lags, processed_component_lags
+        pass
 
     def _get_lags(self, lags_type: str):
         """
@@ -553,29 +416,7 @@ class SKLearnModel(GlobalForecastingModel):
     def _model_encoder_settings(
         self,
     ) -> tuple[int, int, bool, bool, list[int] | None, list[int] | None]:
-        target_lags = self.lags.get("target", [0])
-        lags_past_covariates = self.lags.get("past", None)
-        if lags_past_covariates is not None:
-            lags_past_covariates = [
-                min(lags_past_covariates)
-                - int(not self.multi_models) * (self.output_chunk_length - 1),
-                max(lags_past_covariates),
-            ]
-        lags_future_covariates = self.lags.get("future", None)
-        if lags_future_covariates is not None:
-            lags_future_covariates = [
-                min(lags_future_covariates)
-                - int(not self.multi_models) * (self.output_chunk_length - 1),
-                max(lags_future_covariates),
-            ]
-        return (
-            abs(min(target_lags)),
-            self.output_chunk_length + self.output_chunk_shift,
-            lags_past_covariates is not None,
-            lags_future_covariates is not None,
-            lags_past_covariates,
-            lags_future_covariates,
-        )
+        pass
 
     @property
     def extreme_lags(
@@ -589,21 +430,7 @@ class SKLearnModel(GlobalForecastingModel):
         int | None,
         int,
     ]:
-        min_target_lag = self.lags["target"][0] if "target" in self.lags else None
-        max_target_lag = self.output_chunk_length - 1 + self.output_chunk_shift
-        min_past_cov_lag = self.lags["past"][0] if "past" in self.lags else None
-        max_past_cov_lag = self.lags["past"][-1] if "past" in self.lags else None
-        min_future_cov_lag = self.lags["future"][0] if "future" in self.lags else None
-        max_future_cov_lag = self.lags["future"][-1] if "future" in self.lags else None
-        return (
-            min_target_lag,
-            max_target_lag,
-            min_past_cov_lag,
-            max_past_cov_lag,
-            min_future_cov_lag,
-            max_future_cov_lag,
-            self.output_chunk_shift,
-        )
+        pass
 
     @property
     def supports_multivariate(self) -> bool:
@@ -611,25 +438,24 @@ class SKLearnModel(GlobalForecastingModel):
         If available, uses `model`'s native multivariate support. If not available, obtains multivariate support by
         wrapping the univariate model in a `sklearn.multioutput.MultiOutputRegressor`.
         """
-        return True
+        pass
 
     @property
     def _target_window_lengths(self) -> tuple[int, int]:
-        input_chunk_length = -self.lags["target"][0] if "target" in self.lags else 0
-        return input_chunk_length, self.output_chunk_length + self.output_chunk_shift
+        pass
 
     @property
     def min_train_samples(self) -> int:
         # some models require more than 1 sample to train (e.g. CatBoost); for consistency, we set the minimum to 2
-        return 2
+        pass
 
     @property
     def output_chunk_length(self) -> int:
-        return self._output_chunk_length
+        pass
 
     @property
     def output_chunk_shift(self) -> int:
-        return self._output_chunk_shift
+        pass
 
     def get_estimator(
         self, horizon: int, target_dim: int, quantile: float | None = None
@@ -659,64 +485,7 @@ class SKLearnModel(GlobalForecastingModel):
             Optionally, for probabilistic model with ``likelihood="quantile"``, the desired quantile value. If ``None``
             and the model uses per-quantile estimators, returns the model predicting the median quantile.
         """
-        likelihood = self.likelihood
-        if quantile is not None:
-            if not isinstance(likelihood, QuantileRegression):
-                raise_log(
-                    ValueError(
-                        "`quantile` is only supported for probabilistic models that use `likelihood='quantile'`."
-                    ),
-                    logger=logger,
-                )
-            if isinstance(likelihood, MultiQuantileRegression):
-                logger.warning(
-                    "Model supports multi-quantile regression; the same estimator forecasts all quantiles jointly. "
-                    "Ignoring passed `quantile` value."
-                )
-
-        if type(likelihood) is QuantileRegression:
-            # check for type `QuantileRegression` to ignore subclass `MultiQuantileRegression`.
-            # the estimators are grouped by quantiles
-            if quantile is None:
-                quantile = likelihood.quantiles[likelihood._median_idx]
-            elif quantile not in self._model_container:
-                raise_log(
-                    ValueError(
-                        f"Invalid `quantile={quantile}`. Must be one of the fitted quantiles "
-                        f"`{list(self._model_container.keys())}`."
-                    ),
-                    logger,
-                )
-            model = self._model_container[quantile]
-        else:
-            model = self.model
-
-        if not isinstance(model, MultiOutputMixin):
-            logger.warning(
-                "Model supports multi-output; a single estimator forecasts all the horizons and components."
-            )
-            return model
-
-        if not 0 <= horizon < self.output_chunk_length:
-            raise_log(
-                ValueError(
-                    f"`horizon` must be `>= 0` and `< output_chunk_length={self.output_chunk_length}`."
-                ),
-                logger,
-            )
-        if not 0 <= target_dim < self.input_dim["target"]:
-            raise_log(
-                ValueError(
-                    f"`target_dim` must be `>= 0`, and `< n_target_components={self.input_dim['target']}`."
-                ),
-                logger,
-            )
-
-        # when multi_models=True, one model per horizon and target component
-        idx_estimator = (
-            self.multi_models * self.input_dim["target"] * horizon + target_dim
-        )
-        return model.estimators_[idx_estimator]
+        pass
 
     def _add_val_set_to_kwargs(
         self,
@@ -1490,7 +1259,7 @@ class SKLearnModel(GlobalForecastingModel):
             - ``{comp}`` the target component name of the (first) that the static covariate act on. If the static
                 covariate acts globally on a multivariate target series, will show "global".
         """
-        return self._lagged_feature_names
+        pass
 
     @property
     def lagged_label_names(self) -> list[str] | None:
@@ -1501,45 +1270,41 @@ class SKLearnModel(GlobalForecastingModel):
             - ``{name}`` the component name of the (first) series
             - ``{i}`` is the position in output_chunk_length (label lag)
         """
-        return self._lagged_label_names
+        pass
 
     def __str__(self):
         return self.model.__str__()
 
     @property
     def likelihood(self) -> SKLearnLikelihood | None:
-        return getattr(self, "_likelihood", None)
+        pass
 
     @property
     def supports_past_covariates(self) -> bool:
-        return len(self.lags.get("past", [])) > 0
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return len(self.lags.get("future", [])) > 0
+        pass
 
     @property
     def supports_static_covariates(self) -> bool:
-        return True
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
-        return self.likelihood is not None
+        pass
 
     @property
     def supports_sample_weight(self) -> bool:
         """Whether the model supports a validation set during training."""
-        return (
-            self.model.supports_sample_weight
-            if isinstance(self.model, MultiOutputMixin)
-            else has_fit_parameter(self.model, "sample_weight")
-        )
+        pass
 
     @property
     def val_set_params(self) -> tuple[str | None, str | None]:
         """Returns the parameter names for the validation set, and validation sample weights if it supports
         a validation set."""
-        return None, None
+        pass
 
     def _check_optimizable_historical_forecasts(
         self,
@@ -1604,16 +1369,11 @@ class SKLearnModel(GlobalForecastingModel):
         """
         Returns True if the model supports multi-output regression natively.
         """
-        model = (
-            self.model.estimator
-            if isinstance(self.model, MultiOutputMixin)
-            else self.model
-        )
-        return model.__sklearn_tags__().target_tags.multi_output
+        pass
 
     @property
     def _model_type(self) -> ModelType:
-        return ModelType.FORECASTING_REGRESSOR
+        pass
 
 
 class _QuantileModelContainer(OrderedDict):
@@ -2164,15 +1924,7 @@ class _ClassifierMixin:
     @property
     def class_labels(self):
         """Returns the classes of the classifier model if the model was previously trained."""
-        classes = getattr(self.model, "classes_", None)
-        if classes is None:
-            return None
-        # unify `class_labels` to a list of arrays of classes for simplicity
-        # - single-labels and single-model tasks return a single array of classes
-        # - multi-labels or multi-models tasks return a list of arrays of classes
-        if not isinstance(classes, list):
-            classes = [classes]
-        return classes
+        pass
 
     def _validate_lags(
         self,
@@ -2180,23 +1932,11 @@ class _ClassifierMixin:
         lags_past_covariates: LAGS_TYPE | None,
         lags_future_covariates: FUTURE_LAGS_TYPE | None,
     ):
-        super()._validate_lags(
-            lags=lags,
-            lags_past_covariates=lags_past_covariates,
-            lags_future_covariates=lags_future_covariates,
-        )
-
-        if lags is not None and not isinstance(
-            self, SKLearnModelWithCategoricalFeatures
-        ):
-            logger.warning(
-                "This model will treat target `series` lagged values as "
-                "numeric input features (and not categorical)."
-            )
+        pass
 
     @property
     def _model_type(self) -> ModelType:
-        return ModelType.FORECASTING_CLASSIFIER
+        pass
 
 
 class SKLearnClassifierModel(_ClassifierMixin, SKLearnModel):

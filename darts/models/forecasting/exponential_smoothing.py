@@ -185,14 +185,12 @@ class ExponentialSmoothing(LocalForecastingModel):
 
     @property
     def supports_multivariate(self) -> bool:
-        return False
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
-        return True
+        pass
 
     @property
     def _target_window_lengths(self) -> tuple[int, int]:
-        if self.seasonal_periods is not None and self.seasonal_periods > 1:
-            return 2 * self.seasonal_periods, 0
-        return 3, 0
+        pass

@@ -147,30 +147,11 @@ class _ForecastingModelExplainer(ABC):
         foreground_past_covariates: TimeSeriesLike | None = None,
         foreground_future_covariates: TimeSeriesLike | None = None,
     ):
-        return process_input(
-            model=self.model,
-            input_type="foreground",
-            series=foreground_series,
-            past_covariates=foreground_past_covariates,
-            future_covariates=foreground_future_covariates,
-            fallback_series=self.background_series,
-            fallback_past_covariates=self.background_past_covariates,
-            fallback_future_covariates=self.background_future_covariates,
-            check_component_names=self.check_component_names,
-            requires_input=self.requires_foreground,
-            requires_covariates_encoding=self.requires_covariates_encoding,
-            test_stationarity=self.test_stationarity,
-        )
+        pass
 
     def _process_horizons_and_targets(
         self,
         horizons: int | Sequence[int] | None,
         target_components: str | Sequence[str] | None,
     ) -> tuple[Sequence[int], Sequence[str]]:
-        return process_horizons_and_targets(
-            horizons=horizons,
-            fallback_horizon=self.n,
-            target_components=target_components,
-            fallback_target_components=self.target_components,
-            check_component_names=self.check_component_names,
-        )
+        pass

@@ -24,37 +24,7 @@ def component_masking(transformer_method):
     """Applies component masking to the series fed to any `transform` method, and then reverts the masking for the
     final output series.
     """
-
-    @wraps(transformer_method)
-    def transform_wrapper(
-        cls, series: TimeSeries, params: Mapping[str, Any], *args, **kwargs
-    ):
-        kwargs = copy.deepcopy(kwargs)
-        # `mask_components` and `component_mask` must be in `kwargs`
-        mask_components = kwargs.pop("mask_components")
-        mask_components_apply_only = kwargs.pop("mask_components_apply_only")
-        component_mask = kwargs.pop("component_mask")
-
-        # remove non-transform columns
-        if mask_components and component_mask is not None:
-            series_proc = BaseDataTransformer.apply_component_mask(
-                series, component_mask, return_ts=True
-            )
-        else:
-            series_proc = series
-            if component_mask is not None:
-                kwargs["component_mask"] = component_mask
-
-        out = transformer_method(cls, series_proc, params, *args, **kwargs)
-
-        # add back non-transformed columns
-        if mask_components and not mask_components_apply_only:
-            out = BaseDataTransformer.unapply_component_mask(
-                series, out, component_mask
-            )
-        return out
-
-    return transform_wrapper
+    pass
 
 
 class BaseDataTransformer(ABC):
@@ -192,10 +162,7 @@ class BaseDataTransformer(ABC):
         value
             New verbosity status
         """
-        if not isinstance(value, bool):
-            raise_log(ValueError("Verbosity status must be a boolean."), logger=logger)
-
-        self._verbose = value
+        pass
 
     def set_n_jobs(self, value: int):
         """Set the number of processors to be used by the transformer while processing multiple ``TimeSeries``.
@@ -205,15 +172,13 @@ class BaseDataTransformer(ABC):
         value
             New n_jobs value.  Set to `-1` for using all the available cores.
         """
-        if not isinstance(value, int):
-            raise_log(ValueError("n_jobs must be an integer"), logger=logger)
-        self._n_jobs = value
+        pass
 
     @classmethod
     @component_masking
     def _ts_transform(cls, *args, **kwargs):
         """Applies component masking to `ts_transform`."""
-        return cls.ts_transform(*args, **kwargs)
+        pass
 
     @staticmethod
     @abstractmethod
@@ -518,42 +483,7 @@ class BaseDataTransformer(ABC):
             specified by `component_mask` remaining.
 
         """
-        sequence_type_in = get_series_seq_type(series)
-        called_with_single_series = sequence_type_in == SeriesType.SINGLE
-        series = series2seq(series)
-
-        if component_mask is None:
-            if return_ts:
-                out = series
-            else:
-                out = [series_.all_values(copy=False) for series_ in series]
-            return out[0] if called_with_single_series else out
-
-        if not (
-            isinstance(component_mask, np.ndarray) and component_mask.dtype == bool
-        ):
-            raise_log(
-                ValueError(
-                    f"`component_mask` must be a boolean `np.ndarray`, not a {type(component_mask)}."
-                ),
-                logger=logger,
-            )
-
-        out = []
-        for series_ in series:
-            if not series_.width == len(component_mask):
-                raise_log(
-                    ValueError(
-                        "mismatch between number of components in `series` and length of `component_mask`"
-                    ),
-                    logger=logger,
-                )
-            if return_ts:
-                out_ = series_[series_.columns[component_mask].tolist()]
-            else:
-                out_ = series_.all_values(copy=False)[:, component_mask, :]
-            out.append(out_)
-        return out[0] if called_with_single_series else out
+        pass
 
     @staticmethod
     def unapply_component_mask(
@@ -581,46 +511,7 @@ class BaseDataTransformer(ABC):
             `TimeSeries` (if `vals` is a `TimeSeries`) or `np.ndarray` (if `vals` is an `np.ndarray`) with those
             components previously removed by `component_mask` now 'added back'.
         """
-        if component_mask is None:
-            return vals
-
-        if not (
-            isinstance(component_mask, np.ndarray) and component_mask.dtype == bool
-        ):
-            raise_log(
-                ValueError(
-                    "If `component_mask` is given, must be a boolean np.ndarray`"
-                ),
-                logger=logger,
-            )
-
-        sequence_type_in = get_series_seq_type(series)
-        called_with_single_series = sequence_type_in == SeriesType.SINGLE
-        series = series2seq(series)
-        if called_with_single_series:
-            vals = [vals]
-
-        out = []
-        for series_, vals_ in zip(series, vals):
-            if not series_.width == len(component_mask):
-                raise_log(
-                    ValueError(
-                        "mismatch between number of components in `series` and length of `component_mask`"
-                    ),
-                    logger=logger,
-                )
-            if isinstance(vals_, TimeSeries):
-                # remove timepoints not present in transformed data (returns a copy)
-                unmasked = series_.slice_intersect(vals_)
-                # populate with new values
-                unmasked_vals = unmasked.all_values(copy=False)
-                unmasked_vals[:, component_mask, :] = vals_.all_values(copy=False)
-            else:
-                unmasked = series_.all_values(copy=True)
-                unmasked[:, component_mask, :] = vals_
-
-            out.append(unmasked)
-        return out[0] if called_with_single_series else out
+        pass
 
     @staticmethod
     def stack_samples(vals: np.ndarray | TimeSeries) -> np.ndarray:
@@ -652,12 +543,7 @@ class BaseDataTransformer(ABC):
             `np.ndarray` of shape `(n_timesteps * n_samples, n_components)`, where the `i`th column is formed
             by concatenating all of the samples of the `i`th component in `vals`.
         """
-        if isinstance(vals, TimeSeries):
-            vals = vals.all_values(copy=False)
-        shape = vals.shape
-        new_shape = (shape[0] * shape[2], shape[1])
-        stacked = np.swapaxes(vals, 1, 2).reshape(new_shape)
-        return stacked
+        pass
 
     @staticmethod
     def unstack_samples(
@@ -691,28 +577,12 @@ class BaseDataTransformer(ABC):
             `np.ndarray` of shape `(n_timesteps, n_components, n_samples)`.
 
         """
-        if series is not None:
-            n_samples = series.n_samples
-        else:
-            if all(x is None for x in [n_timesteps, n_samples]):
-                raise_log(
-                    ValueError(
-                        "Must specify either `n_timesteps`, `n_samples`, or `series`."
-                    ),
-                    logger=logger,
-                )
-        n_components = vals.shape[-1]
-        if n_timesteps is not None:
-            reshaped_vals = vals.reshape(n_timesteps, -1, n_components)
-        else:
-            reshaped_vals = vals.reshape(-1, n_samples, n_components)
-        unstacked = np.swapaxes(reshaped_vals, 1, 2)
-        return unstacked
+        pass
 
     @property
     def name(self):
         """Name of the data transformer."""
-        return self._name
+        pass
 
     def __str__(self):
         return self._name

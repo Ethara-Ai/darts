@@ -200,35 +200,7 @@ class CovariatesIndexGenerator(ABC):
         lags_covariates: list[int] | None = None,
     ):
         # LocalForecastingModel, or model agnostic (only supported by future covariates)
-        is_scenario_a = (
-            isinstance(self, FutureCovariatesIndexGenerator)
-            and input_chunk_length is None
-            and output_chunk_length is None
-            and lags_covariates is None
-        )
-        # SKLearnModel
-        is_scenario_b = (
-            input_chunk_length is not None
-            and output_chunk_length is not None
-            and lags_covariates is not None
-        )
-        # TorchForecastingModel
-        is_scenario_c = (
-            input_chunk_length is not None
-            and output_chunk_length is not None
-            and lags_covariates is None
-        )
-
-        if not any([is_scenario_a, is_scenario_b, is_scenario_c]):
-            raise_log(
-                ValueError(
-                    "Invalid `CovariatesIndexGenerator` parameter combination: Could not be mapped to an existing "
-                    "scenario, as defined in "
-                    "https://unit8co.github.io/darts/generated_api/darts.dataprocessing.encoders.encoder_base.html"
-                    "#darts.dataprocessing.encoders.encoder_base.CovariatesIndexGenerator"
-                ),
-                logger=logger,
-            )
+        pass
 
     def _verify_lags(self, min_covariates_lag, max_covariates_lag):
         """Check the base requirements for `min_covariates_lag` and `max_covariates_lag`:
@@ -237,35 +209,7 @@ class CovariatesIndexGenerator(ABC):
 
         This method can be extended by subclasses for past and future covariates lag requirements.
         """
-        # check that either None one of min/max_covariates_lag are given, or both are given
-        if (min_covariates_lag is not None and max_covariates_lag is None) or (
-            min_covariates_lag is None and max_covariates_lag is not None
-        ):
-            raise_log(
-                ValueError(
-                    "`min_covariates_lag` and `max_covariates_lag` must either both be `None` or both be integers"
-                ),
-                logger=logger,
-            )
-        if min_covariates_lag is not None:
-            # check that if one of the two is given, both must be integers
-            if not isinstance(min_covariates_lag, int) or not isinstance(
-                max_covariates_lag, int
-            ):
-                raise_log(
-                    ValueError(
-                        "`min_covariates_lag` and `max_covariates_lag` must be both be integers."
-                    ),
-                    logger=logger,
-                )
-            # minimum lag must be less than maximum lag
-            if min_covariates_lag > max_covariates_lag:
-                raise_log(
-                    ValueError(
-                        "`min_covariates_lag` must be smaller than/equal to `max_covariates_lag`."
-                    ),
-                    logger=logger,
-                )
+        pass
 
 
 class PastCovariatesIndexGenerator(CovariatesIndexGenerator):
@@ -354,17 +298,11 @@ class PastCovariatesIndexGenerator(CovariatesIndexGenerator):
 
     @property
     def base_component_name(self) -> str:
-        return "pc"
+        pass
 
     def _verify_lags(self, min_covariates_lag, max_covariates_lag):
         # general lag checks
-        super()._verify_lags(min_covariates_lag, max_covariates_lag)
-        # check past covariate specific lag requirements
-        if min_covariates_lag is not None and min_covariates_lag >= 0:
-            raise_log(ValueError("`min_covariates_lag` must be < 0."), logger=logger)
-
-        if max_covariates_lag is not None and max_covariates_lag >= 0:
-            raise_log(ValueError("`max_covariates_lag` must be < 0."), logger=logger)
+        pass
 
 
 class FutureCovariatesIndexGenerator(CovariatesIndexGenerator):
@@ -467,7 +405,7 @@ class FutureCovariatesIndexGenerator(CovariatesIndexGenerator):
 
     @property
     def base_component_name(self) -> str:
-        return "fc"
+        pass
 
 
 class Encoder(ABC):
@@ -594,7 +532,7 @@ class Encoder(ABC):
     @property
     def fit_called(self) -> bool:
         """Returns whether the `Encoder` object has been fitted."""
-        return self._fit_called
+        pass
 
     @property
     @abstractmethod
@@ -812,7 +750,7 @@ class SingleEncoder(Encoder, ABC):
     def components(self) -> pd.Index:
         """Returns the encoded component names. Only available after `Encoder.encode_train()` or
         `Encoder.encode_inference()` have been called."""
-        return self._components
+        pass
 
     @property
     @abstractmethod
@@ -910,7 +848,7 @@ class SequentialEncoderTransformer:
     @property
     def fit_called(self) -> bool:
         """Return whether the transformer has been fitted."""
-        return self._fit_called
+        pass
 
 
 def _generate_train_idx(target, steps_ahead_start, steps_ahead_end) -> TimeIndex:

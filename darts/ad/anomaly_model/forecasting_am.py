@@ -226,19 +226,7 @@ class ForecastingAnomalyModel(AnomalyModel):
             A sequence of sequences of `TimeSeries` for a sequence of `series` and multiple anomaly scorers.
             The outer sequence is over the series, and inner sequence is over the scorers.
         """
-        return super().score(
-            series=series,
-            past_covariates=past_covariates,
-            future_covariates=future_covariates,
-            forecast_horizon=forecast_horizon,
-            start=start,
-            start_format=start_format,
-            num_samples=num_samples,
-            verbose=verbose,
-            show_warnings=show_warnings,
-            enable_optimization=enable_optimization,
-            return_model_prediction=return_model_prediction,
-        )
+        pass
 
     def predict_series(
         self,
@@ -410,20 +398,7 @@ class ForecastingAnomalyModel(AnomalyModel):
         Sequence[Dict[str, Sequence[float]]]
             Same as for `Dict[str, float]` but for a sequence of multivariate series.
         """
-        return super().eval_metric(
-            anomalies=anomalies,
-            series=series,
-            past_covariates=past_covariates,
-            future_covariates=future_covariates,
-            forecast_horizon=forecast_horizon,
-            start=start,
-            start_format=start_format,
-            num_samples=num_samples,
-            verbose=verbose,
-            show_warnings=show_warnings,
-            enable_optimization=enable_optimization,
-            metric=metric,
-        )
+        pass
 
     def show_anomalies(
         self,
@@ -513,27 +488,7 @@ class ForecastingAnomalyModel(AnomalyModel):
         score_kwargs
             parameters for the `score()` method.
         """
-        predict_kwargs = {
-            "past_covariates": past_covariates,
-            "future_covariates": future_covariates,
-            "forecast_horizon": forecast_horizon,
-            "start": start,
-            "start_format": start_format,
-            "num_samples": num_samples,
-            "verbose": verbose,
-            "show_warnings": show_warnings,
-            "enable_optimization": enable_optimization,
-        }
-        return super().show_anomalies(
-            series=series,
-            anomalies=anomalies,
-            predict_kwargs=predict_kwargs,
-            names_of_scorers=names_of_scorers,
-            title=title,
-            metric=metric,
-            component_wise=component_wise,
-            **score_kwargs,
-        )
+        pass
 
     def _fit_core(
         self,

@@ -129,11 +129,7 @@ class FilteringAnomalyModel(AnomalyModel):
             A sequence of sequences of `TimeSeries` for a sequence of `series` and multiple anomaly scorers.
             The outer sequence is over the series, and inner sequence is over the scorers.
         """
-        return super().score(
-            series=series,
-            return_model_prediction=return_model_prediction,
-            **filter_kwargs,
-        )
+        pass
 
     def predict_series(
         self, series: Sequence[TimeSeries], **kwargs
@@ -193,12 +189,7 @@ class FilteringAnomalyModel(AnomalyModel):
         Sequence[Dict[str, Sequence[float]]]
             Same as for `Dict[str, float]` but for a sequence of multivariate series.
         """
-        return super().eval_metric(
-            anomalies=anomalies,
-            series=series,
-            metric=metric,
-            **filter_kwargs,
-        )
+        pass
 
     def show_anomalies(
         self,
@@ -242,15 +233,7 @@ class FilteringAnomalyModel(AnomalyModel):
         score_kwargs
             parameters for the `score()` method.
         """
-        return super().show_anomalies(
-            series=series,
-            anomalies=anomalies,
-            predict_kwargs=None,
-            names_of_scorers=names_of_scorers,
-            title=title,
-            metric=metric,
-            **score_kwargs,
-        )
+        pass
 
     def _fit_core(
         self,

@@ -572,12 +572,8 @@ class BlockRNNModel(MixedCovariatesTorchModel):
 
     def _check_ckpt_parameters(self, tfm_save):
         # new parameters were added that will break loading weights
-        new_params = ["activation"]
-        for param in new_params:
-            if param not in tfm_save.model_params:
-                tfm_save.model_params[param] = "ReLU"
-        super()._check_ckpt_parameters(tfm_save)
+        pass
 
     @property
     def supports_static_covariates(self) -> bool:
-        return True
+        pass

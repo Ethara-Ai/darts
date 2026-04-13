@@ -36,36 +36,7 @@ def _get_summation_matrix(series: TimeSeries):
     The matrix is built using the ``hierarchy`` property of the ``series``. ``hierarchy`` must be a
     dictionary mapping each (non top-level) component to its parent(s) in the aggregation.
     """
-
-    raise_if_not(
-        series.has_hierarchy,
-        "The provided series must have a hierarchy defined for reconciliation to be performed.",
-        logger=logger,
-    )
-    hierarchy = series.hierarchy
-    components_seq = list(series.components)
-    leaves_seq = series.bottom_level_components
-    m = len(leaves_seq)
-    n = len(components_seq)
-    S = np.zeros((n, m))
-
-    components_indexes = {comp: i for i, comp in enumerate(components_seq)}
-    leaves_indexes = {leaf: i for i, leaf in enumerate(leaves_seq)}
-
-    def increment(cur_node, leaf_idx):
-        """
-        Recursive function filling S for a given base component and all its ancestors
-        """
-        S[components_indexes[cur_node], leaf_idx] = 1.0
-        if cur_node in hierarchy:
-            for parent in hierarchy[cur_node]:
-                increment(parent, leaf_idx)
-
-    for leaf in leaves_seq:
-        leaf_idx = leaves_indexes[leaf]
-        increment(leaf, leaf_idx)
-
-    return S.astype(series.dtype)
+    pass
 
 
 def _reconcile_from_S_and_G(
@@ -74,15 +45,7 @@ def _reconcile_from_S_and_G(
     """
     Returns the TimeSeries linearly reconciled from the projection matrix G and the summation matrix S.
     """
-    y_hat = series.all_values(copy=False)
-    reconciled_values = S @ G @ y_hat  # (n, m) * (m, n) * (time, n, samples)
-    return TimeSeries(
-        times=series.time_index,
-        values=reconciled_values,
-        components=series.components,
-        copy=False,
-        **series._attrs,
-    )
+    pass
 
 
 class BottomUpReconciliator(BaseDataTransformer):
@@ -92,22 +55,13 @@ class BottomUpReconciliator(BaseDataTransformer):
 
     @staticmethod
     def get_projection_matrix(series):
-        leaves_seq = list(series.bottom_level_components)
-        n, m = series.n_components, len(leaves_seq)
-        leaves_indexes = {leaf: i for i, leaf in enumerate(leaves_seq)}
-        G = np.zeros((m, n))
-        for i, c in enumerate(series.components):
-            if c in leaves_indexes:
-                G[leaves_indexes[c], i] = 1.0
-        return G
+        pass
 
     @staticmethod
     def ts_transform(
         series: TimeSeries, params: Mapping[str, Any], *args, **kwargs
     ) -> TimeSeries:
-        S = _get_summation_matrix(series)
-        G = BottomUpReconciliator.get_projection_matrix(series)
-        return _reconcile_from_S_and_G(series, S, G)
+        pass
 
 
 class TopDownReconciliator(FittableDataTransformer):
@@ -123,38 +77,17 @@ class TopDownReconciliator(FittableDataTransformer):
     def ts_fit(
         series: TimeSeries, params: Mapping[str, Any], *args, **kwargs
     ) -> np.ndarray:
-        G = TopDownReconciliator.get_projection_matrix(series)
-        return G
+        pass
 
     @staticmethod
     def ts_transform(
         series: TimeSeries, params: Mapping[str, Any], *args, **kwargs
     ) -> TimeSeries:
-        G = params["fitted"]
-        S = _get_summation_matrix(series)
-        return _reconcile_from_S_and_G(series, S, G)
+        pass
 
     @staticmethod
     def get_projection_matrix(series):
-        n, m = series.n_components, len(series.bottom_level_components)
-
-        # compute sum of total component
-        sum_total = (
-            series[series.top_level_component].all_values(copy=False).flatten().sum()
-        )
-
-        base_forecasts = series.bottom_level_series
-
-        # compute sum of base components
-        sum_base = base_forecasts.all_values(copy=False).sum(axis=2).sum(axis=0)
-
-        # compute proportions for each base component
-        proportions = sum_base / sum_total
-        top_level_index = list(series.components).index(series.top_level_component)
-        G = np.zeros((m, n))
-        G[:, top_level_index] = proportions
-
-        return G
+        pass
 
 
 class MinTReconciliator(FittableDataTransformer):
@@ -208,16 +141,13 @@ class MinTReconciliator(FittableDataTransformer):
     def ts_fit(
         series: TimeSeries, params: Mapping[str, Any], *args, **kwargs
     ) -> np.ndarray:
-        method = params["fixed"]["method"]
-        S, G = MinTReconciliator.get_matrices(series, method)
-        return S, G
+        pass
 
     @staticmethod
     def ts_transform(
         series: TimeSeries, params: Mapping[str, Any], *args, **kwargs
     ) -> TimeSeries:
-        S, G = params["fitted"]
-        return _reconcile_from_S_and_G(series, S, G)
+        pass
 
     @staticmethod
     def _assert_deterministic(series: TimeSeries):
@@ -231,32 +161,4 @@ class MinTReconciliator(FittableDataTransformer):
     @staticmethod
     def get_matrices(series: TimeSeries | None, method: str):
         """Returns the G matrix given a specified reconciliation method."""
-        S = _get_summation_matrix(series)
-        if method == "ols":
-            # G = inv(S'*S)*S'
-            G = np.linalg.inv(S.T @ S) @ S.T
-            return S, G
-        elif method == "wls_struct":
-            # Wh is a diagonal matrix with entry i,i being the sum of row i of S_mat
-            Wh = np.diag(np.sum(S, axis=1))
-        elif method == "wls_var":
-            # In this case we assume that series contains the residuals of some forecasts
-            MinTReconciliator._assert_deterministic(series)
-            et2 = series.values(copy=False) ** 2  # squared residuals
-            # Wh diagonal is mean squared residual over time:
-            Wh = np.diag(et2.mean(axis=0))
-        elif method == "wls_val":
-            # Wh is a diagonal matrix with entry i,i being the average value of the corresponding time series
-            quantities = series.all_values(copy=False).mean(axis=2).mean(axis=0)
-            Wh = np.diag(np.array(quantities))
-        elif method == "mint_cov":
-            MinTReconciliator._assert_deterministic(series)
-            Wh = np.cov(
-                series.values(copy=False).T
-            )  # + 1e-3 * np.eye(len(series.components))
-        else:
-            raise_if_not(False, f"Unknown method: {method}")
-
-        Wh_inv = np.linalg.inv(Wh)
-        G = np.linalg.inv(S.T @ Wh_inv @ S) @ S.T @ Wh_inv
-        return S, G
+        pass

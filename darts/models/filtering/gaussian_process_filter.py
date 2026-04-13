@@ -52,29 +52,4 @@ class GaussianProcessFilter(FilteringModel):
             A stochastic ``TimeSeries`` sampled from the Gaussian Process, or its mean
             if `num_samples` is set to 1.
         """
-        super().filter(series)
-
-        values = series.values(copy=False)
-        if series.has_datetime_index:
-            times = np.arange(series.n_timesteps).reshape(-1, 1)
-        else:
-            times = series.time_index.values.reshape(-1, 1)
-
-        not_nan_mask = np.all(~np.isnan(values), axis=1)
-
-        self.model.fit(times[not_nan_mask, :], values[not_nan_mask, :])
-
-        if num_samples == 1:
-            filtered_values = self.model.predict(times)
-        else:
-            filtered_values = self.model.sample_y(times, n_samples=num_samples)
-
-        filtered_values = filtered_values.reshape(len(times), -1, num_samples)
-
-        return TimeSeries(
-            times=series.time_index,
-            values=filtered_values,
-            components=series.components,
-            copy=False,
-            **series._attrs,
-        )
+        pass

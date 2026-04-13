@@ -25,6 +25,4 @@ class DifferenceScorer(AnomalyScorer):
         vals: np.ndarray,
         pred_vals: np.ndarray,
     ) -> np.ndarray:
-        vals = self._extract_deterministic_values(vals, "series")
-        pred_vals = self._extract_deterministic_values(pred_vals, "pred_series")
-        return vals - pred_vals
+        pass

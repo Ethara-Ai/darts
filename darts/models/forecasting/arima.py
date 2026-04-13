@@ -134,7 +134,7 @@ class ARIMA(TransferableFutureCovariatesLocalForecastingModel):
 
     @property
     def supports_multivariate(self) -> bool:
-        return False
+        pass
 
     def _fit(
         self,
@@ -236,8 +236,8 @@ class ARIMA(TransferableFutureCovariatesLocalForecastingModel):
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
-        return True
+        pass
 
     @property
     def _target_window_lengths(self) -> tuple[int, int]:
-        return 30, 0
+        pass

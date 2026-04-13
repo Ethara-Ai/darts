@@ -234,7 +234,7 @@ class Pipeline:
         bool
             `True` if the pipeline is invertible, `False` otherwise
         """
-        return self._invertible
+        pass
 
     @property
     def fittable(self) -> bool:
@@ -247,7 +247,7 @@ class Pipeline:
         bool
             `True` if the pipeline is fittable, `False` otherwise
         """
-        return self._fittable
+        pass
 
     @property
     def _fit_called(self) -> bool:
@@ -259,10 +259,7 @@ class Pipeline:
         bool
             `True` if all the fittable transformers are fitted, `False` otherwise
         """
-        return all(
-            (not isinstance(t, FittableDataTransformer)) or t._fit_called
-            for t in self._transformers
-        )
+        pass
 
     def __getitem__(self, key: int | slice) -> "Pipeline":
         """

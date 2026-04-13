@@ -144,7 +144,7 @@ class MultiOutputMixin:
         """
         Whether model supports sample weight for training.
         """
-        return has_fit_parameter(self.estimator, "sample_weight")
+        pass
 
 
 class MultiOutputRegressor(MultiOutputMixin, sk_MultiOutputRegressor):

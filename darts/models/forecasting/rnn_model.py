@@ -109,40 +109,16 @@ class CustomRNNModule(PLForecastingModule, ABC):
 
     def _produce_train_output(self, input_batch: TorchBatch) -> torch.Tensor:
         # only return the forecast, not the hidden state
-        return self(self._process_input_batch(input_batch))[0]
+        pass
 
     def _process_input_batch(self, input_batch: TorchBatch) -> PLModuleInput:
-        (
-            past_target,
-            _,  # past covariates
-            historic_future_covariates,
-            future_covariates,
-            static_covariates,
-        ) = input_batch
-        # For the RNN we concatenate the past_target with the future_covariates
-        # (they have the same length because we enforce a Shift dataset for RNNs)
-        return (
-            (
-                torch.cat([past_target, future_covariates], dim=2)
-                if future_covariates is not None
-                else past_target
-            ),
-            None,
-            static_covariates,
-        )
+        pass
 
     def _produce_predict_output(
         self, x: PLModuleInput, last_hidden_state: torch.Tensor | None = None
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """overwrite parent classes `_produce_predict_output` method"""
-        output, hidden = self(x, last_hidden_state)
-        if self.likelihood:
-            if self.predict_likelihood_parameters:
-                return self.likelihood.predict_likelihood_parameters(output), hidden
-            else:
-                return self.likelihood.sample(output), hidden
-        else:
-            return output.squeeze(dim=-1), hidden
+        pass
 
     def _get_batch_prediction(
         self, n: int, input_batch: tuple[torch.Tensor | None, ...], roll_size: int
@@ -151,65 +127,7 @@ class CustomRNNModule(PLForecastingModule, ABC):
         This model is recurrent, so we have to write a specific way to
         obtain the time series forecasts of length n.
         """
-        (
-            past_target,
-            _,  # past covariates
-            _,  # future past covariates
-            historic_future_covariates,
-            future_covariates,
-            static_covariates,
-        ) = input_batch
-
-        if historic_future_covariates is not None:
-            # RNNs need as inputs (target[t] and covariates[t+1]) so here we shift the covariates
-            all_covariates = torch.cat(
-                [historic_future_covariates[:, 1:, :], future_covariates], dim=1
-            )
-            cov_past, cov_future = (
-                all_covariates[:, : past_target.shape[1], :],
-                all_covariates[:, past_target.shape[1] :, :],
-            )
-            input_series = torch.cat([past_target, cov_past], dim=2)
-        else:
-            input_series = past_target
-            cov_future = None
-
-        batch_prediction = []
-        out, last_hidden_state = self._produce_predict_output((
-            input_series,
-            None,
-            static_covariates,
-        ))
-        batch_prediction.append(out[:, -1:, :])
-        prediction_length = 1
-
-        while prediction_length < n:
-            # create new input to model from last prediction and current covariates, if available
-            new_input = (
-                torch.cat(
-                    [
-                        out[:, -1:, :],
-                        cov_future[:, prediction_length - 1 : prediction_length, :],
-                    ],
-                    dim=2,
-                )
-                if cov_future is not None
-                else out[:, -1:, :]
-            )
-
-            # feed new input to model, including the last hidden state from the previous iteration
-            out, last_hidden_state = self._produce_predict_output(
-                (new_input, None, static_covariates), last_hidden_state
-            )
-
-            # append prediction to batch prediction array, increase counter
-            batch_prediction.append(out[:, -1:, :])
-            prediction_length += 1
-
-        # bring predictions into desired format and drop unnecessary values
-        batch_prediction = torch.cat(batch_prediction, dim=1)
-        batch_prediction = batch_prediction[:, :n, :]
-        return batch_prediction
+        pass
 
 
 # TODO add batch norm
@@ -615,6 +533,4 @@ class RNNModel(DualCovariatesTorchModel):
 
     @property
     def min_train_samples(self) -> int:
-        return (
-            super().min_train_samples + self.training_length - self.input_chunk_length
-        )
+        pass

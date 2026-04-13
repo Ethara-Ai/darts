@@ -80,7 +80,7 @@ class Mapper(BaseDataTransformer):
 
     @staticmethod
     def ts_transform(series: TimeSeries, params: Mapping[str, Any]) -> TimeSeries:
-        return series.map(params["fixed"]["_fn"])
+        pass
 
 
 class InvertibleMapper(InvertibleDataTransformer):
@@ -147,10 +147,10 @@ class InvertibleMapper(InvertibleDataTransformer):
     def ts_transform(
         series: TimeSeries, params: Mapping[str, Mapping[str, MapperFn]]
     ) -> TimeSeries:
-        return series.map(params["fixed"]["_fn"])
+        pass
 
     @staticmethod
     def ts_inverse_transform(
         series: TimeSeries, params: Mapping[str, Mapping[str, MapperFn]]
     ) -> TimeSeries:
-        return series.map(params["fixed"]["_inverse_fn"])
+        pass

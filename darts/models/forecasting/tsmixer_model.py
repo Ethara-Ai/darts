@@ -433,24 +433,7 @@ class _TSMixerModule(PLForecastingModule):
         **kwargs,
     ) -> nn.ModuleList:
         """Build the mixer blocks for the model."""
-        # the first block takes `x` consisting of concatenated features with size `hidden_size`:
-        # - historic features
-        # - optional future features
-        input_dim_block = hidden_size * (1 + int(future_cov_dim > 0))
-
-        mixer_layers = nn.ModuleList()
-        for _ in range(num_blocks):
-            layer = _ConditionalMixerLayer(
-                input_dim=input_dim_block,
-                output_dim=hidden_size,
-                sequence_length=prediction_length,
-                static_cov_dim=static_cov_dim,
-                **kwargs,
-            )
-            mixer_layers.append(layer)
-            # after the first block, `x` consists of previous block output with size `hidden_size`
-            input_dim_block = hidden_size
-        return mixer_layers
+        pass
 
     @io_processor
     def forward(self, x_in: PLModuleInput) -> torch.Tensor:
@@ -837,4 +820,4 @@ class TSMixerModel(MixedCovariatesTorchModel):
 
     @property
     def supports_static_covariates(self) -> bool:
-        return True
+        pass

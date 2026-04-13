@@ -46,8 +46,7 @@ def raise_deprecation_warning(
     Warning
         DeprecationWarning
     """
-
-    logger.warning("DeprecationWarning: " + message)
+    pass
 
 
 def raise_if_not(
@@ -144,19 +143,7 @@ def time_log(logger: logging.Logger = get_logger("main_logger")):
     logger
         The logger instance to log the runtime of the function.
     """
-
-    def time_log_helper(method):
-        def timed(*args, **kwargs):
-            start_time = time.time()
-            result = method(*args, **kwargs)
-            end_time = time.time()
-            duration = int((end_time - start_time) * 1000)
-            logger.info(method.__name__ + f" function ran for {duration} milliseconds")
-            return result
-
-        return timed
-
-    return time_log_helper
+    pass
 
 
 class SuppressStdoutStderr:
@@ -205,23 +192,8 @@ def execute_and_suppress_output(function, logger, suppression_threshold_level, *
     :param *args: Arguments passed to 'function'.
     :return: Outputs of 'function'.
     """
-    if logger.level >= suppression_threshold_level:
-        with SuppressStdoutStderr():
-            return_value = function(*args)
-    else:
-        return_value = function(*args)
-    return return_value
+    pass
 
 
 def suppress_lightning_warnings(suppress_all: bool = False):
-    warnings.filterwarnings(
-        "ignore", ".*You defined a `validation_step` but have no `val_dataloader`.*"
-    )
-    if suppress_all:
-        warnings.filterwarnings(
-            "ignore", ".*does not have many workers which may be a bottleneck.*"
-        )
-        warnings.filterwarnings(
-            "ignore",
-            ".*Trying to infer the `batch_size` from an ambiguous collection.*",
-        )
+    pass

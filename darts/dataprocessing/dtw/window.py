@@ -27,8 +27,7 @@ class Window(ABC):
         m
             The height of the window, must be equal to the length of `series2` used for DTW
         """
-        self.n = n
-        self.m = m
+        pass
 
     @abstractmethod
     def __len__(self) -> int:
@@ -76,8 +75,7 @@ class Window(ABC):
         np.ndarray of shape (n+1,)
             The number of active grid cells in each column.
         """
-
-        return np.array(self.column_length(i) for i in range(0, self.n + 1))
+        pass
 
     @abstractmethod
     def __iter__(self):
@@ -101,16 +99,13 @@ class NoWindow(Window):
         return self.n * self.m + 1  # include (0,0) element
 
     def column_index(self, elem: tuple[int, int]):
-        return elem[1] - 1
+        pass
 
     def column_length(self, column: int) -> int:
-        return self.m
+        pass
 
     def column_lengths(self) -> np.ndarray:
-        result = np.empty(self.n + 1)
-        result.fill(self.m)
-        result[0] = 1
-        return result
+        pass
 
     def __iter__(self):
         for i in range(1, self.n + 1):
@@ -226,17 +221,10 @@ class CRWindow(Window):
         self.add_range(elem[0], elem[1], elem[1] + 1)
 
     def column_length(self, column: int) -> int:
-        start, end = self.column_ranges[column]
-        return gtz(end - start)
+        pass
 
     def column_index(self, elem: tuple[int, int]) -> int:
-        i, j = elem
-
-        start, end = self.column_ranges[i]
-        if j < start or j >= end:
-            return -1
-        else:
-            return j - start
+        pass
 
     def __contains__(self, elem: tuple[int, int]) -> bool:
         i, j = elem
@@ -252,11 +240,7 @@ class CRWindow(Window):
                 yield i, j
 
     def column_lengths(self) -> np.ndarray:
-        ranges = self.column_ranges
-        start = ranges[::2]
-        end = ranges[1::2]
-
-        return np.maximum(np.subtract(end, start), 0)
+        pass
 
     def __len__(self):
         return self.length
@@ -300,58 +284,7 @@ class Itakura(CRWindow):
         self.max_slope = max_slope
 
     def init_size(self, n: int, m: int):
-        self.n = n
-        self.m = m
-
-        max_slope = self.max_slope
-        diagonal_slope = m / n  # rise over run
-        raise_if_not(
-            max_slope > diagonal_slope,
-            f"Itakura slope {max_slope} must be greater than {diagonal_slope} to form valid parallelogram.",
-        )
-
-        max_slope_angle = atan(max_slope)
-        diagonal_slope_angle = atan(diagonal_slope)
-
-        diff_slope_angle = max_slope_angle - diagonal_slope_angle
-        min_slope = tan(diagonal_slope_angle - diff_slope_angle)
-
-        # Derivation for determining how wide the steep top sides (A) and shallow bottom (D) are
-
-        # max_slope*x + (n-x)*min_slope = m
-        # max_slope*x + n*min_slope - min_slope*x = m
-        # (max_slope - min_slope)*x = m - n*min_slope
-        # x = (m - n*min_slope) / (max_slope - min_slope)
-
-        ranges = np.zeros((self.n, 2), dtype=float)
-
-        shallow_bottom = int(
-            np.round((m - n * max_slope) / (min_slope - max_slope)) + 1
-        )
-        ranges[:shallow_bottom, 0] = np.arange(shallow_bottom)
-        ranges[shallow_bottom:, 0] = np.arange(n - shallow_bottom) + 1
-
-        ranges[:shallow_bottom, 0] *= min_slope
-        ranges[shallow_bottom:, 0] *= max_slope
-        ranges[shallow_bottom:, 0] += ranges[shallow_bottom - 1, 0]
-
-        steep_top = int(np.round((m - n * min_slope) / (max_slope - min_slope)))
-        ranges[:steep_top, 1] = np.arange(steep_top) + 1
-        ranges[steep_top:, 1] = np.arange(n - steep_top) + 1
-
-        ranges[:steep_top:, 1] *= max_slope
-        ranges[steep_top:, 1] *= min_slope
-        ranges[steep_top:, 1] += ranges[steep_top - 1, 1]
-
-        np.floor(ranges[:, 0], out=ranges[:, 0])
-        np.ceil(ranges[:, 1], out=ranges[:, 1])
-
-        ranges = np.maximum([0, 1], ranges)
-        ranges = np.minimum([self.m - 1, self.m], ranges)
-        ranges = ranges.astype(int)
-        ranges[0][0] = 0
-
-        super().__init__(n, m, ranges)
+        pass
 
 
 class SakoeChiba(CRWindow):
@@ -370,21 +303,4 @@ class SakoeChiba(CRWindow):
         self.window_size = window_size
 
     def init_size(self, n: int, m: int):
-        self.n = n
-        self.m = m
-
-        diff = abs(n - m)
-        raise_if_not(
-            diff < self.window_size,
-            f"Window size must at least cover size difference ({diff})",
-        )
-
-        ranges = np.repeat(np.arange(n), 2)
-        ranges[0::2] -= (self.window_size,)
-        ranges[1::2] += self.window_size
-
-        ranges[0::2] = np.maximum(0, ranges[0::2])
-        ranges[1::2] = np.minimum(self.m, ranges[1::2] + 1)
-        ranges = np.reshape(ranges, (-1, 2))
-
-        super().__init__(n, m, ranges)
+        pass

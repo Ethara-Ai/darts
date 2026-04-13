@@ -52,24 +52,7 @@ def _generate_coder(
     ffn_cls
         One of Darts' Position-wise Feed-Forward Network variants `from darts.models.components.glu_variants`
     """
-
-    ffn = (
-        dict(ffn=ffn_cls(d_model=d_model, d_ff=dim_ff, dropout=dropout))
-        if ffn_cls
-        else dict()
-    )
-    layer = layer_cls(
-        **ffn,
-        dropout=dropout,
-        d_model=d_model,
-        nhead=nhead,
-        dim_feedforward=dim_ff,
-    )
-    return coder_cls(
-        layer,
-        num_layers=num_layers,
-        norm=norm_layer(d_model),
-    )
+    pass
 
 
 # This implementation of positional encoding is taken from the PyTorch documentation:

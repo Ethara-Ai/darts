@@ -120,4 +120,4 @@ class PyODScorer(WindowedAnomalyScorer):
 
     def _model_score_method(self, model, data: np.ndarray) -> np.ndarray:
         """Wrapper around model inference method"""
-        return model.decision_function(data)
+        pass

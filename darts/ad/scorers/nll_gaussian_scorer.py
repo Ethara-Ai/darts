@@ -35,6 +35,4 @@ class GaussianNLLScorer(NLLScorer):
     def _score_core_nllikelihood(
         self, vals: np.ndarray, pred_vals: np.ndarray
     ) -> np.ndarray:
-        mu = np.mean(pred_vals, axis=1)
-        std = np.std(pred_vals, axis=1)
-        return -norm.logpdf(vals, loc=mu, scale=std)
+        pass

@@ -53,20 +53,7 @@ def _get_matching_index(ts_target: TimeSeries, ts_covariate: TimeSeries, idx: in
 
     Note: this function does not check if the matching index value is in `ts_covariate` or not.
     """
-    if ts_target.freq != ts_covariate.freq:
-        raise_log(
-            ValueError(
-                "The dataset contains some target/covariates series pair that have incompatible "
-                'time axes (not the same "freq") and thus cannot be matched'
-            ),
-            logger=logger,
-        )
-
-    freq = ts_target.freq
-
-    return idx + n_steps_between(
-        start=ts_target.end_time(), end=ts_covariate.end_time(), freq=freq
-    )
+    pass
 
 
 def _process_sample_weight(sample_weight, target_series):

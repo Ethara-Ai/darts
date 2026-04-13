@@ -25,5 +25,4 @@ class CauchyNLLScorer(NLLScorer):
     def _score_core_nllikelihood(
         self, vals: np.ndarray, pred_vals: np.ndarray
     ) -> np.ndarray:
-        params = np.apply_along_axis(cauchy.fit, axis=1, arr=pred_vals)
-        return -cauchy.logpdf(vals, loc=params[:, 0], scale=params[:, 1])
+        pass

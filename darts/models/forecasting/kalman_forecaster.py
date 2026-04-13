@@ -192,8 +192,8 @@ class KalmanForecaster(TransferableFutureCovariatesLocalForecastingModel):
 
     @property
     def supports_multivariate(self) -> bool:
-        return True
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
-        return True
+        pass

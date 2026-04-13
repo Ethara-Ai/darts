@@ -270,21 +270,16 @@ class VARIMA(TransferableFutureCovariatesLocalForecastingModel):
 
     @property
     def supports_multivariate(self) -> bool:
-        return True
+        pass
 
     @property
     def _target_window_lengths(self) -> tuple[int, int]:
-        return 30, 0
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
-        return True
+        pass
 
     @property
     def _supports_range_index(self) -> bool:
-        raise_if(
-            self.trend and self.trend != "c",
-            "'trend' is not None. Range indexing is not supported in that case.",
-            logger,
-        )
-        return True
+        pass

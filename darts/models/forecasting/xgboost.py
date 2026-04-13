@@ -46,16 +46,7 @@ def xgb_quantile_loss(labels: np.ndarray, preds: np.ndarray, quantile: float):
 
     This computes the gradient of the pinball loss between predictions and target labels.
     """
-    raise_if_not(0 <= quantile <= 1, "Quantile must be between 0 and 1.", logger)
-
-    errors = preds - labels
-    left_mask = errors < 0
-    right_mask = errors > 0
-
-    grad = -quantile * left_mask + (1 - quantile) * right_mask
-    hess = np.ones_like(preds)
-
-    return grad, hess
+    pass
 
 
 class XGBModel(SKLearnModel):
@@ -241,28 +232,7 @@ class XGBModel(SKLearnModel):
         multi_models: bool,
         quantiles: list[float] | None = None,
     ):
-        self._likelihood = _get_likelihood(
-            likelihood=likelihood,
-            n_outputs=output_chunk_length if multi_models else 1,
-            quantiles=quantiles,
-            available_likelihoods=[
-                LikelihoodType.Quantile,
-                LikelihoodType.MultiQuantile,
-                LikelihoodType.Poisson,
-            ],
-        )
-
-        if likelihood is None:
-            return
-
-        if likelihood == LikelihoodType.Poisson.value:
-            self.kwargs["objective"] = f"count:{likelihood}"
-        elif likelihood == LikelihoodType.MultiQuantile.value:
-            self.kwargs["objective"] = "reg:quantileerror"
-            self.kwargs["quantile_alpha"] = self._likelihood.quantiles
-        else:  # QuantileRegression — per-quantile loop in fit()
-            self.kwargs["objective"] = "reg:quantileerror"
-            self._model_container = _QuantileModelContainer()
+        pass
 
     def fit(
         self,
@@ -373,16 +343,16 @@ class XGBModel(SKLearnModel):
 
     @property
     def _supports_val_series(self) -> bool:
-        return True
+        pass
 
     @property
     def val_set_params(self) -> tuple[str | None, str | None]:
-        return "eval_set", "sample_weight_eval_set"
+        pass
 
     @property
     def _supports_native_multioutput(self) -> bool:
         # since xgboost==2.1.0, likelihoods do not support native multi output regression
-        return super()._supports_native_multioutput and self.likelihood is None
+        pass
 
 
 class XGBClassifierModel(_ClassifierMixin, XGBModel):
@@ -555,12 +525,8 @@ class XGBClassifierModel(_ClassifierMixin, XGBModel):
         multi_models: bool,
         quantiles: list[float] | None = None,
     ):
-        self._likelihood = _get_likelihood(
-            likelihood=likelihood,
-            n_outputs=output_chunk_length if multi_models else 1,
-            available_likelihoods=[LikelihoodType.ClassProbability],
-        )
+        pass
 
     @property
     def _supports_native_multioutput(self) -> bool:
-        return False
+        pass

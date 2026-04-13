@@ -234,19 +234,7 @@ class LightGBMModel(SKLearnModelWithCategoricalFeatures):
         multi_models: bool,
         quantiles: list[float] | None = None,
     ):
-        self._likelihood = _get_likelihood(
-            likelihood=likelihood,
-            n_outputs=output_chunk_length if multi_models else 1,
-            quantiles=quantiles,
-            available_likelihoods=[LikelihoodType.Quantile, LikelihoodType.Poisson],
-        )
-
-        if likelihood is None:
-            return
-
-        self.kwargs["objective"] = likelihood
-        if likelihood == LikelihoodType.Quantile.value:
-            self._model_container = _QuantileModelContainer()
+        pass
 
     def fit(
         self,
@@ -358,18 +346,18 @@ class LightGBMModel(SKLearnModelWithCategoricalFeatures):
 
     @property
     def _supports_val_series(self) -> bool:
-        return True
+        pass
 
     @property
     def val_set_params(self) -> tuple[str | None, str | None]:
-        return "eval_set", "eval_sample_weight"
+        pass
 
     @property
     def _categorical_fit_param(self) -> str | None:
         """
         Returns the name of the categorical features parameter from model's `fit` method .
         """
-        return "categorical_feature"
+        pass
 
 
 class LightGBMClassifierModel(_ClassifierMixin, LightGBMModel):
@@ -567,13 +555,9 @@ class LightGBMClassifierModel(_ClassifierMixin, LightGBMModel):
         Check and set the likelihood.
         Only ClassProbability is supported for LightGBMClassifierModel.
         """
-        self._likelihood = _get_likelihood(
-            likelihood=likelihood,
-            n_outputs=output_chunk_length if multi_models else 1,
-            available_likelihoods=[LikelihoodType.ClassProbability],
-        )
+        pass
 
     @property
     def _supports_native_multioutput(self) -> bool:
         # LightGBM does not support multiclass natively currently (4.6.0)
-        return False
+        pass

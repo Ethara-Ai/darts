@@ -150,7 +150,7 @@ class InvertibleDataTransformer(BaseDataTransformer):
     @component_masking
     def _ts_inverse_transform(cls, *args, **kwargs):
         """Applies component masking to `ts_inverse_transform`."""
-        return cls.ts_inverse_transform(*args, **kwargs)
+        pass
 
     @staticmethod
     @abstractmethod

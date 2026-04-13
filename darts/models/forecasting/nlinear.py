@@ -80,12 +80,7 @@ class _NLinearModule(PLForecastingModule):
         self.normalize = normalize
 
         def _create_linear_layer(in_dim, out_dim):
-            layer = nn.Linear(in_dim, out_dim)
-            if self.const_init:
-                layer.weight = nn.Parameter(
-                    (1.0 / in_dim) * torch.ones(layer.weight.shape)
-                )
-            return layer
+            pass
 
         if self.shared_weights:
             layer_in_dim = self.input_chunk_length
@@ -489,12 +484,12 @@ class NLinearModel(MixedCovariatesTorchModel):
 
     @property
     def supports_static_covariates(self) -> bool:
-        return True
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return not self.shared_weights
+        pass
 
     @property
     def supports_past_covariates(self) -> bool:
-        return not self.shared_weights
+        pass

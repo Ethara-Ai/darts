@@ -115,12 +115,12 @@ class QuantileDetector(FittableDetector, _BoundedDetectorMixin):
         )
 
     def _detect_core(self, series: TimeSeries, name: str = "series") -> TimeSeries:
-        return self.detector.detect(series, name=name)
+        pass
 
     @property
     def low_threshold(self):
-        return self.detector.low_threshold if self.detector is not None else None
+        pass
 
     @property
     def high_threshold(self):
-        return self.detector.high_threshold if self.detector is not None else None
+        pass

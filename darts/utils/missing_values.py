@@ -23,8 +23,7 @@ def missing_values_ratio(series: TimeSeries) -> float:
     float
         The ratio of missing values
     """
-
-    return series.to_dataframe().isnull().sum().mean() / len(series)
+    pass
 
 
 def fill_missing_values(
@@ -94,28 +93,7 @@ def extract_subseries(
     --------
     TimeSeries.gaps : return the gaps in the TimeSeries
     """
-
-    # Remove null values from the series extremes
-    series = series.strip()
-    freq = series.freq
-
-    if series.to_dataframe().isna().sum().sum() == 0:
-        return [series]
-
-    # Get start/end times of sub-series without gaps of missing values
-    gaps_df = series.gaps(mode=mode)
-    if gaps_df.empty:
-        return series
-    else:
-        gaps_df = gaps_df.query(f"gap_size>={min_gap_size}")
-        start_times = [series.start_time()] + (gaps_df["gap_end"] + freq).to_list()
-        end_times = (gaps_df["gap_start"] - freq).to_list() + [series.end_time() + freq]
-
-        subseries = []
-        for start, end in zip(start_times, end_times):
-            subseries.append(series[start:end])
-
-        return subseries
+    pass
 
 
 def _const_fill(series: TimeSeries, fill: float = 0) -> TimeSeries:

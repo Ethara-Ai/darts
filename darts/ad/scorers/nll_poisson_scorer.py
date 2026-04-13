@@ -35,5 +35,4 @@ class PoissonNLLScorer(NLLScorer):
     def _score_core_nllikelihood(
         self, vals: np.ndarray, pred_vals: np.ndarray
     ) -> np.ndarray:
-        mu = np.mean(pred_vals, axis=1)
-        return -poisson.logpmf(vals, mu=mu)
+        pass

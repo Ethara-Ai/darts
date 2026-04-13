@@ -343,20 +343,7 @@ def remove_seasonality(
     .. [1] https://www.statsmodels.org/devel/generated/statsmodels.tsa.seasonal.seasonal_decompose.html
     .. [2] https://www.statsmodels.org/devel/generated/statsmodels.tsa.seasonal.STL.html
     """
-    ts._assert_univariate()
-    raise_if_not(
-        model is not SeasonalityMode.NONE,
-        "The model must be either MULTIPLICATIVE or ADDITIVE.",
-    )
-    raise_if(
-        model not in [SeasonalityMode.ADDITIVE, ModelMode.ADDITIVE] and method == "STL",
-        f"Only ADDITIVE seasonality is compatible with the STL method. Current model is {model}.",
-        logger,
-    )
-
-    _, seasonality = extract_trend_and_seasonality(ts, freq, model, method, **kwargs)
-    new_ts = remove_from_series(ts, seasonality, model)
-    return new_ts
+    pass
 
 
 def remove_trend(
@@ -395,17 +382,7 @@ def remove_trend(
     .. [1] https://www.statsmodels.org/devel/generated/statsmodels.tsa.seasonal.seasonal_decompose.html
     .. [2] https://www.statsmodels.org/devel/generated/statsmodels.tsa.seasonal.STL.html
     """
-
-    ts._assert_univariate()
-
-    raise_if(
-        model not in [SeasonalityMode.ADDITIVE, ModelMode.ADDITIVE] and method == "STL",
-        f"Only ADDITIVE seasonality is compatible with the STL method. Current model is {model}.",
-        logger,
-    )
-    trend, _ = extract_trend_and_seasonality(ts, model=model, method=method, **kwargs)
-    new_ts = remove_from_series(ts, trend, model)
-    return new_ts
+    pass
 
 
 def stationarity_tests(
@@ -439,12 +416,7 @@ def stationarity_tests(
     bool
         If ts is stationary or not.
     """
-    adf_res = stationarity_test_adf(ts)
-    kpss_res = stationarity_test_kpss(ts)
-
-    return (adf_res[1] < p_value_threshold_adfuller) and (
-        kpss_res[1] > p_value_threshold_kpss
-    )
+    pass
 
 
 def stationarity_test_kpss(
@@ -483,10 +455,7 @@ def stationarity_test_kpss(
     .. [1] https://www.statsmodels.org/dev/generated/statsmodels.tsa.stattools.kpss.html
     .. [2] Kwiatkowski et al. (1992)
     """
-    ts._assert_univariate()
-    ts._assert_deterministic()
-
-    return kpss(ts.values(copy=False), regression, nlags)
+    pass
 
 
 def stationarity_test_adf(
@@ -534,11 +503,7 @@ def stationarity_test_adf(
     .. [1] https://www.statsmodels.org/dev/generated/statsmodels.tsa.stattools.adfuller.html
     .. [2] MacKinnon (1994, 2010)
     """
-
-    ts._assert_univariate()
-    ts._assert_deterministic()
-
-    return adfuller(ts.values(copy=False), maxlag, regression, autolag)
+    pass
 
 
 def granger_causality_tests(
@@ -579,43 +544,7 @@ def granger_causality_tests(
     ----------
     .. [1] https://www.statsmodels.org/dev/generated/statsmodels.tsa.stattools.grangercausalitytests.html
     """
-
-    ts_cause._assert_univariate()
-    ts_effect._assert_univariate()
-
-    ts_cause._assert_deterministic()
-    ts_effect._assert_deterministic()
-
-    raise_if_not(
-        ts_cause.freq == ts_effect.freq,
-        "ts_cause and ts_effect must have the same frequency.",
-    )
-
-    if not ts_cause.has_same_time_as(ts_effect):
-        logger.warning(
-            "ts_cause and ts_effect time series have different time index. "
-            "We will slice-intersect ts_cause with ts_effect."
-        )
-
-    ts_cause = ts_cause.slice_intersect(ts_effect)
-    ts_effect = ts_effect.slice_intersect(ts_cause)
-
-    if not stationarity_tests(ts_cause):
-        logger.warning(
-            "ts_cause doesn't seem to be stationary. Please review granger causality validity in your problem context."
-        )
-    if not stationarity_tests(ts_effect):
-        logger.warning(
-            "ts_effect doesn't seem to be stationary. Please review granger causality validity in your problem context."
-        )
-
-    return grangercausalitytests(
-        np.concatenate(
-            (ts_effect.values(copy=False), ts_cause.values(copy=False)), axis=1
-        ),
-        maxlag,
-        addconst,
-    )
+    pass
 
 
 def plot_acf(
@@ -659,61 +588,7 @@ def plot_acf(
     ----------
     .. [1] https://www.statsmodels.org/dev/generated/statsmodels.tsa.stattools.acf.html
     """
-
-    ts._assert_univariate()
-    raise_if(
-        max_lag is None or not (1 <= max_lag < len(ts)),
-        "max_lag must be greater than or equal to 1 and less than len(ts).",
-    )
-    raise_if(
-        m is not None and not (0 <= m <= max_lag),
-        "m must be greater than or equal to 0 and less than or equal to max_lag.",
-    )
-    raise_if(
-        alpha is None or not (0 < alpha < 1),
-        "alpha must be greater than 0 and less than 1.",
-    )
-
-    r, confint = acf(
-        ts.values(),
-        nlags=max_lag,
-        fft=False,
-        alpha=alpha,
-        bartlett_confint=bartlett_confint,
-    )
-
-    if axis is None:
-        plt.figure(figsize=fig_size)
-        axis = plt
-
-    for i in range(len(r)):
-        axis.plot(
-            (i, i),
-            (0, r[i]),
-            color=(
-                ("#b512b8" if m is not None and i == m else "black")
-                if default_formatting
-                else None
-            ),
-            lw=(1 if m is not None and i == m else 0.5),
-        )
-
-    # Adjusts the upper band of the confidence interval to center it on the x axis.
-    upp_band = [confint[lag][1] - r[lag] for lag in range(1, max_lag + 1)]
-
-    # Setting color t0 None overrides custom settings
-    extra_arguments = {}
-    if default_formatting:
-        extra_arguments["color"] = "#003DFD"
-
-    axis.fill_between(
-        np.arange(1, max_lag + 1),
-        upp_band,
-        [-x for x in upp_band],
-        alpha=0.25 if default_formatting else None,
-        **extra_arguments,
-    )
-    axis.plot((0, max_lag + 1), (0, 0), color="black" if default_formatting else None)
+    pass
 
 
 def plot_pacf(
@@ -762,56 +637,7 @@ def plot_pacf(
     ----------
     .. [1] https://www.statsmodels.org/dev/generated/statsmodels.tsa.stattools.pacf.html
     """
-
-    ts._assert_univariate()
-    raise_if(
-        max_lag is None or not (1 <= max_lag < len(ts) // 2),
-        "max_lag must be greater than or equal to 1 and less than len(ts)//2.",
-    )
-    raise_if(
-        m is not None and not (0 <= m <= max_lag),
-        "m must be greater than or equal to 0 and less than or equal to max_lag.",
-    )
-    raise_if(
-        alpha is None or not (0 < alpha < 1),
-        "alpha must be greater than 0 and less than 1.",
-    )
-
-    r, confint = pacf(ts.values(), nlags=max_lag, method=method, alpha=alpha)
-
-    if axis is None:
-        plt.figure(figsize=fig_size)
-        axis = plt
-
-    for i in range(len(r)):
-        axis.plot(
-            (i, i),
-            (0, r[i]),
-            color=(
-                "#b512b8"
-                if m is not None and i == m
-                else "black"
-                if default_formatting
-                else None
-            ),
-            lw=(1 if m is not None and i == m else 0.5),
-        )
-
-    # Adjusts the upper band of the confidence interval to center it on the x axis.
-    upp_band = [confint[lag][1] - r[lag] for lag in range(1, max_lag + 1)]
-
-    extra_arguments = {}
-    if default_formatting:
-        extra_arguments["color"] = "#003DFD"
-
-    axis.fill_between(
-        np.arange(1, max_lag + 1),
-        upp_band,
-        [-x for x in upp_band],
-        alpha=0.25 if default_formatting else None,
-        **extra_arguments,
-    )
-    axis.plot((0, max_lag + 1), (0, 0), color="black" if default_formatting else None)
+    pass
 
 
 def plot_ccf(
@@ -859,79 +685,7 @@ def plot_ccf(
     ----------
     .. [1] https://www.statsmodels.org/dev/generated/statsmodels.tsa.stattools.ccf.html
     """
-
-    ts._assert_univariate()
-    ts_other._assert_univariate()
-    raise_if(
-        max_lag is None or not (1 <= max_lag < len(ts)),
-        "max_lag must be greater than or equal to 1 and less than len(ts).",
-    )
-    raise_if(
-        m is not None and not (0 <= m <= max_lag),
-        "m must be greater than or equal to 0 and less than or equal to max_lag.",
-    )
-    raise_if(
-        alpha is None or not (0 < alpha < 1),
-        "alpha must be greater than 0 and less than 1.",
-    )
-    ts_other = ts_other.slice_intersect(ts)
-    if len(ts_other) != len(ts):
-        raise_log(
-            ValueError("`ts_other` must contain at least the full time index of `ts`."),
-            logger=logger,
-        )
-
-    x = ts.values()
-    y = ts_other.values()
-    cvf = ccovf(x=x, y=y, adjusted=True, demean=True, fft=False)
-
-    ccf = cvf / (np.std(x) * np.std(y))
-    ccf = ccf[: max_lag + 1]
-
-    n_obs = len(x)
-    if bartlett_confint:
-        varccf = np.ones_like(ccf) / n_obs
-        varccf[0] = 0
-        varccf[1] = 1.0 / n_obs
-        varccf[2:] *= 1 + 2 * np.cumsum(ccf[1:-1] ** 2)
-    else:
-        varccf = 1.0 / n_obs
-
-    interval = norm.ppf(1.0 - alpha / 2.0) * np.sqrt(varccf)
-    confint = np.array(lzip(ccf - interval, ccf + interval))
-
-    if axis is None:
-        plt.figure(figsize=fig_size)
-        axis = plt
-
-    for i in range(len(ccf)):
-        axis.plot(
-            (i, i),
-            (0, ccf[i]),
-            color=(
-                ("#b512b8" if m is not None and i == m else "black")
-                if default_formatting
-                else None
-            ),
-            lw=(1 if m is not None and i == m else 0.5),
-        )
-
-    # Adjusts the upper band of the confidence interval to center it on the x axis.
-    upp_band = [confint[lag][1] - ccf[lag] for lag in range(1, max_lag + 1)]
-
-    # Setting color t0 None overrides custom settings
-    extra_arguments = {}
-    if default_formatting:
-        extra_arguments["color"] = "#003DFD"
-
-    axis.fill_between(
-        np.arange(1, max_lag + 1),
-        upp_band,
-        [-x for x in upp_band],
-        alpha=0.25 if default_formatting else None,
-        **extra_arguments,
-    )
-    axis.plot((0, max_lag + 1), (0, 0), color="black" if default_formatting else None)
+    pass
 
 
 def plot_hist(
@@ -966,57 +720,7 @@ def plot_hist(
     ax
         Optionally, an axis object to plot the histogram on.
     """
-
-    n_plots_max = 4
-
-    if isinstance(data, TimeSeries):
-        if len(data.components) > n_plots_max:
-            logger.warning(
-                "TimeSeries contains more than 4 components. Only the first 4 components will be displayed."
-            )
-
-        components = list(data.components[:n_plots_max])
-        values = data[components].all_values(copy=False).flatten(order="F")
-    else:
-        values = data if isinstance(data, np.ndarray) else np.array(data)
-        if len(values.shape) > 1:
-            logger.warning(
-                "Input array-like data with `dim>1d` will be flattened and displayed in one histogram."
-            )
-
-        components = ["Data"]
-        values = values.flatten(order="F")
-
-    # compute the number of columns and rows for subplots depending on shape of input data
-    n_components = len(components)
-    n_cols = 1 if n_components == 1 else 2
-    n_rows = math.ceil(n_components / n_cols)
-
-    title = "Histogram" if title is None else title
-    if ax is None:
-        fig = plt.figure(constrained_layout=True, figsize=fig_size)
-        gs = fig.add_gridspec(n_rows, n_cols)
-        fig.suptitle(title)
-        ax_all = [fig.add_subplot(gs[i]) for i in range(n_components)]
-    else:
-        if n_components > 1:
-            logger.warning(
-                "Only the first component is plotted when calling plot_hist() with a given `ax`"
-            )
-        ax.set_title(title)
-        ax_all = [ax]
-
-    n_entries = len(values) // n_components
-    for i, label, ax_i in zip(range(n_components), components, ax_all):
-        ax_i.hist(
-            values[i * n_entries : (i + 1) * n_entries],
-            bins=bins,
-            density=density,
-            label=label,
-        )
-        ax_i.set_xlabel("value")
-        ax_i.set_ylabel("count" if not density else "probability density")
-        ax_i.legend()
+    pass
 
 
 def plot_residuals_analysis(
@@ -1047,54 +751,7 @@ def plot_residuals_analysis(
     acf_max_lag
         The maximum lag to be displayed in the ACF plot. Must be less than residuals length.
     """
-
-    residuals._assert_univariate()
-
-    fig = plt.figure(constrained_layout=True, figsize=(8, 6))
-    gs = fig.add_gridspec(2, 2)
-
-    if fill_nan:
-        residuals = fill_missing_values(residuals)
-
-    # plot values
-    ax1 = fig.add_subplot(gs[:1, :])
-    residuals.plot(ax=ax1)
-    ax1.set_ylabel("value")
-    ax1.set_title("Residual values")
-
-    # plot histogram and distribution
-    res_mean, res_std = (
-        np.mean(residuals.univariate_values()),
-        np.std(residuals.univariate_values()),
-    )
-    res_min, res_max = (
-        min(residuals.univariate_values()),
-        max(residuals.univariate_values()),
-    )
-    x = np.linspace(res_min, res_max, 100)
-    ax2 = fig.add_subplot(gs[1:, 1:])
-    plot_hist(residuals, bins=num_bins, ax=ax2)
-    ax2.plot(
-        x,
-        norm(res_mean, res_std).pdf(x)
-        * len(residuals)
-        * (res_max - res_min)
-        / num_bins,
-    )
-    ax2.yaxis.set_major_locator(plt.MaxNLocator(integer=True))
-    ax2.set_title("Distribution")
-    ax2.set_ylabel("count")
-    ax2.set_xlabel("value")
-
-    # plot ACF
-    acf_max_lag = min(acf_max_lag, len(residuals) - 1)
-    ax3 = fig.add_subplot(gs[1:, :1])
-    plot_acf(
-        residuals, axis=ax3, default_formatting=default_formatting, max_lag=acf_max_lag
-    )
-    ax3.set_ylabel("ACF value")
-    ax3.set_xlabel("lag")
-    ax3.set_title("ACF")
+    pass
 
 
 def plot_tolerance_curve(
@@ -1153,72 +810,4 @@ def plot_tolerance_curve(
     --------
     :func:`~darts.metrics.metrics.autc` : Compute the Area Under Tolerance Curve as a single score.
     """
-    # get coverage for different tolerance levels
-    coverages = _tolerance_coverages(
-        actual_series=actual_series,
-        pred_series=pred_series,
-        intersect=intersect,
-        min_tolerance=min_tolerance,
-        max_tolerance=max_tolerance,
-        step=step,
-        q=q,
-        component_reduction=None,
-        series_reduction=np.nanmean,
-        n_jobs=n_jobs,
-        verbose=verbose,
-    )
-
-    tolerances = _get_tolerance_levels(
-        min_tolerance=min_tolerance,
-        max_tolerance=max_tolerance,
-        step=step,
-    )
-
-    # -> (n coverages, n components * n quantiles)
-    if len(coverages.shape) == 1:
-        coverages = coverages.reshape(-1, 1)
-
-    series_ = get_single_series(actual_series)
-    if q is None or isinstance(q, float):
-        coverage_labels = series_.components.tolist()
-    else:
-        coverage_labels = QuantileRegression(n_outputs=1, quantiles=q).component_names(
-            series_
-        )
-
-    if axis is None:
-        _, axis = plt.subplots(figsize=fig_size)
-
-    tolerances_perc = tolerances * 100.0
-    for i, comp_name in enumerate(coverage_labels):
-        coverages_comp = coverages[:, i]
-        coverages_perc = coverages_comp * 100.0
-
-        auc = np.trapezoid(coverages_comp, tolerances)
-        label = f"{comp_name} (AUTC = {auc:.3f})"
-        axis.step(
-            tolerances_perc,
-            coverages_perc,
-            where="post",
-            linewidth=2,
-            label=label,
-        )
-        if len(coverage_labels) == 1:
-            axis.fill_between(
-                tolerances_perc,
-                coverages_perc,
-                alpha=0.25,
-                color=axis.get_lines()[-1].get_color(),
-                step="post",
-            )
-
-    # add reference line for perfect predictions
-    axis.axhline(y=100, color="gray", linestyle="--", alpha=0.5, linewidth=1)
-
-    axis.set_xlim(0, 100)
-    axis.set_ylim(0, 105)
-    axis.set_xlabel("Tolerance (% of range)")
-    axis.set_ylabel("Coverage (%)")
-    axis.set_title("Tolerance Curve")
-    axis.grid(True, alpha=0.3)
-    axis.legend()
+    pass

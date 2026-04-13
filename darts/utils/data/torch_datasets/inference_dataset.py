@@ -209,13 +209,7 @@ class SequentialTorchInferenceDataset(TorchInferenceDataset):
 
     @staticmethod
     def _find_list_index(index, cumulative_lengths, bounds, stride):
-        list_index = bisect.bisect_right(cumulative_lengths, index)
-        bound_left = bounds[list_index, 0]
-        if list_index == 0:
-            stride_idx = index * stride
-        else:
-            stride_idx = (index - cumulative_lengths[list_index - 1]) * stride
-        return list_index, bound_left + stride_idx
+        pass
 
     def __getitem__(self, idx: int) -> TorchInferenceDatasetOutput:
         # determine the series index, and the index + 1 (exclusive range) of the output chunk end within that series

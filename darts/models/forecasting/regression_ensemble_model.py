@@ -535,9 +535,9 @@ class RegressionEnsembleModel(EnsembleModel):
     @property
     def supports_likelihood_parameter_prediction(self) -> bool:
         # likelihood parameters predictions are supported if the regression model supports it (ensembling layer)
-        return self.ensemble_model.supports_likelihood_parameter_prediction
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
         # probabilistic predictions are supported if the regression model supports it (ensembling layer)
-        return self.ensemble_model.supports_probabilistic_prediction
+        pass

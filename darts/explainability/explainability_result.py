@@ -76,7 +76,7 @@ class ComponentBasedExplainabilityResult(_ExplainabilityResult):
         component
             The component for which to return the explanation.
         """
-        return self._query_explainability_result(self.explained_components, component)
+        pass
 
     def _query_explainability_result(
         self,
@@ -93,11 +93,7 @@ class ComponentBasedExplainabilityResult(_ExplainabilityResult):
         component
             The component for which to return the content of the attribute.
         """
-        component = self._validate_input_for_querying_explainability_result(component)
-        if isinstance(attr, list):
-            return [attr_[component] for attr_ in attr]
-        else:
-            return attr[component]
+        pass
 
     def _validate_input_for_querying_explainability_result(self, component) -> str:
         """
@@ -109,22 +105,7 @@ class ComponentBasedExplainabilityResult(_ExplainabilityResult):
             The component for which to return the explanation. Does not
             need to be specified for univariate series.
         """
-        # validate component argument
-        raise_if(
-            component is None and len(self.explained_components) > 1,
-            f"The component parameter is required when the `{self.__class__.__name__}` has more than one component.",
-            logger,
-        )
-
-        if component is None:
-            component = self.available_components[0]
-
-        raise_if_not(
-            component in self.available_components,
-            f"Component {component} is not available. Available components are: {self.available_components}",
-            logger,
-        )
-        return component
+        pass
 
 
 class HorizonBasedExplainabilityResult(_ExplainabilityResult):
@@ -242,9 +223,7 @@ class HorizonBasedExplainabilityResult(_ExplainabilityResult):
             The component for which to return the explanation. Does not
             need to be specified for univariate series.
         """
-        return self._query_explainability_result(
-            self.explained_forecasts, horizon, component
-        )
+        pass
 
     def _query_explainability_result(
         self,
@@ -266,21 +245,7 @@ class HorizonBasedExplainabilityResult(_ExplainabilityResult):
             The component for which to return the content of the attribute. Does not
             need to be specified for univariate series.
         """
-        component = self._validate_input_for_querying_explainability_result(
-            horizon, component
-        )
-
-        if isinstance(attr, list):
-            return [attr[i][horizon][component] for i in range(len(attr))]
-        elif all(isinstance(key, int) for key in attr.keys()):
-            return attr[horizon][component]
-        else:
-            raise_log(
-                ValueError(
-                    f"Something went wrong. {self.__class__.__name__} got instantiated with an unexpected type."
-                ),
-                logger,
-            )
+        pass
 
     def _validate_input_for_querying_explainability_result(
         self, horizon: int, component: str | None = None
@@ -296,28 +261,7 @@ class HorizonBasedExplainabilityResult(_ExplainabilityResult):
             The component for which to return the explanation. Does not
             need to be specified for univariate series.
         """
-        # validate component argument
-        raise_if(
-            component is None and len(self.available_components) > 1,
-            "The component parameter is required when the model has more than one component.",
-            logger,
-        )
-
-        if component is None:
-            component = self.available_components[0]
-
-        raise_if_not(
-            component in self.available_components,
-            f"Component {component} is not available. Available components are: {self.available_components}",
-            logger,
-        )
-
-        raise_if_not(
-            horizon in self.available_horizons,
-            f"Horizon {horizon} is not available. Available horizons are: {self.available_horizons}",
-            logger,
-        )
-        return component
+        pass
 
 
 class ShapExplainabilityResult(HorizonBasedExplainabilityResult):
@@ -373,9 +317,7 @@ class ShapExplainabilityResult(HorizonBasedExplainabilityResult):
             The component for which to return the feature values. Does not
             need to be specified for univariate series.
         """
-        return self._query_explainability_result(
-            self.feature_values, horizon, component
-        )
+        pass
 
     def get_shap_explanation_object(
         self, horizon: int, component: str | None = None
@@ -391,9 +333,7 @@ class ShapExplainabilityResult(HorizonBasedExplainabilityResult):
             The component for which to return the `shap.Explanation` object. Does not
             need to be specified for univariate series.
         """
-        return self._query_explainability_result(
-            self.shap_explanation_object, horizon, component
-        )
+        pass
 
 
 class TFTExplainabilityResult(ComponentBasedExplainabilityResult):
@@ -442,8 +382,7 @@ class TFTExplainabilityResult(ComponentBasedExplainabilityResult):
         :func:`TFTExplainer.explain() <darts.explainability.tft_explainer.TFTExplainer.explain>`, returns a list of
         TimeSeries.
         """
-        attention = self.get_explanation("attention")
-        return attention
+        pass
 
     def get_feature_importances(
         self,
@@ -453,7 +392,7 @@ class TFTExplainabilityResult(ComponentBasedExplainabilityResult):
         If multiple series were used in :func:`TFTExplainer.explain()
         <darts.explainability.tft_explainer.TFTExplainer.explain>`, returns a list of pd.DataFrames per importance.
         """
-        return {comp: self.get_explanation(comp) for comp in self.feature_importances}
+        pass
 
     def get_encoder_importance(self) -> pd.DataFrame | list[pd.DataFrame]:
         """
@@ -461,7 +400,7 @@ class TFTExplainabilityResult(ComponentBasedExplainabilityResult):
         If multiple series were used in :func:`TFTExplainer.explain()
         <darts.explainability.tft_explainer.TFTExplainer.explain>`, returns a list of pd.DataFrames.
         """
-        return self.get_explanation("encoder_importance")
+        pass
 
     def get_decoder_importance(self) -> pd.DataFrame | list[pd.DataFrame]:
         """
@@ -469,7 +408,7 @@ class TFTExplainabilityResult(ComponentBasedExplainabilityResult):
         If multiple series were used in :func:`TFTExplainer.explain()
         <darts.explainability.tft_explainer.TFTExplainer.explain>`, returns a list of pd.DataFrames.
         """
-        return self.get_explanation("decoder_importance")
+        pass
 
     def get_static_covariates_importance(
         self,
@@ -479,4 +418,4 @@ class TFTExplainabilityResult(ComponentBasedExplainabilityResult):
         If multiple series were used in :func:`TFTExplainer.explain()
         <darts.explainability.tft_explainer.TFTExplainer.explain>`, returns a list of pd.DataFrames.
         """
-        return self.get_explanation("static_covariates_importance")
+        pass

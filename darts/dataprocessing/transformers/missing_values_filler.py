@@ -80,4 +80,4 @@ class MissingValuesFiller(BaseDataTransformer):
     def ts_transform(
         series: TimeSeries, params: Mapping[str, Any], **kwargs
     ) -> TimeSeries:
-        return fill_missing_values(series, params["fixed"]["_fill"], **kwargs)
+        pass

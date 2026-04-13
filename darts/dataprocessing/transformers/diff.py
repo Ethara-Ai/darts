@@ -126,48 +126,13 @@ class Diff(FittableDataTransformer, InvertibleDataTransformer):
 
     @staticmethod
     def ts_fit(series: TimeSeries, params: Mapping[str, Any], **kwargs) -> Any:
-        lags, _ = params["fixed"]["_lags"], params["fixed"]["_dropna"]
-        lags_sum = sum(lags)
-        if series.n_timesteps <= lags_sum:
-            raise_log(
-                ValueError(
-                    f"Series requires at least {lags_sum + 1} timesteps "
-                    f"to difference with lags {lags}; series only has "
-                    f"{series.n_timesteps} timesteps."
-                ),
-                logger,
-            )
-        component_mask = kwargs.get("component_mask")
-
-        # store start values for later undifferencing (inverse transform)
-        # `start_vals` store all columns, also the ones that are not diffed
-        start_vals = series.all_values(copy=True)[:lags_sum]
-        # `diffed` focus on columns that are actually diffed; first `lags_sum` values of time series will be 'lost'
-        diffed = Diff.apply_component_mask(series, component_mask, return_ts=False)[
-            :lags_sum
-        ]
-        cutoff = 0
-        component_mask_ = component_mask if component_mask is not None else slice(None)
-        for lag in lags:
-            # Store first `lag` values of current differencing step:
-            start_vals[cutoff:, component_mask_, :] = diffed
-            diffed = diffed[lag:, :, :] - diffed[:-lag, :, :]
-            cutoff += lag
-        return start_vals, component_mask, series.start_time(), series.freq
+        pass
 
     @staticmethod
     def ts_transform(
         series: TimeSeries, params: Mapping[str, Any], **kwargs
     ) -> TimeSeries:
-        lags, dropna = params["fixed"]["_lags"], params["fixed"]["_dropna"]
-        component_mask = kwargs.get("component_mask")
-        diffed = Diff.apply_component_mask(series, component_mask, return_ts=True)
-        for lag in lags:
-            diffed = diffed.diff(n=1, periods=lag, dropna=dropna)
-        # `series` needs same `n_timesteps` as `diffed` for `unapply_component_mask`
-        if dropna:
-            series = series.drop_before(sum(lags) - 1)
-        return Diff.unapply_component_mask(series, diffed, component_mask)
+        pass
 
     @staticmethod
     def ts_inverse_transform(
@@ -175,80 +140,4 @@ class Diff(FittableDataTransformer, InvertibleDataTransformer):
         params: Mapping[str, Any],
         **kwargs,
     ) -> TimeSeries:
-        lags, dropna = params["fixed"]["_lags"], params["fixed"]["_dropna"]
-        start_vals, fit_component_mask, start_time, freq = params["fitted"]
-        if series.freq != freq:
-            raise_log(
-                ValueError(
-                    f"Series is of frequency {series.freq}, but "
-                    f"transform was fitted to data of frequency {freq}."
-                ),
-                logger,
-            )
-        # Start dates 'missing' from differenced series if dropna = True, so need to shift forward:
-        expected_start = start_time + sum(lags) * series.freq if dropna else start_time
-        if series.start_time() != expected_start:
-            raise_log(
-                ValueError(
-                    f"Expected series to begin at time {expected_start}; "
-                    f"instead, it begins at time {series.start_time()}."
-                ),
-                logger,
-            )
-        component_mask = kwargs.get("component_mask")
-        if np.any(fit_component_mask != component_mask):
-            raise_log(
-                ValueError(
-                    "Provided `component_mask` does not match "
-                    "`component_mask` specified when `fit` was called."
-                ),
-                logger,
-            )
-        if dropna:
-            start_shape = (sum(lags), series.n_components, series.n_samples)
-            start_fill_vals = np.full(start_shape, fill_value=np.nan)
-
-            # fill start values with components that were not diffed
-            if component_mask is not None:
-                start_fill_vals[:, ~component_mask, :] = start_vals[
-                    :, ~component_mask, :
-                ]
-            series = series.prepend_values(start_fill_vals)
-
-        # from this point, only look at columns that were actually diffed
-        vals = Diff.apply_component_mask(series, component_mask, return_ts=False).copy()
-        if component_mask is not None:
-            start_vals = start_vals[:, component_mask, :]
-
-        if vals.shape[1] != start_vals.shape[1]:
-            raise_log(
-                ValueError(
-                    f"Expected series to have {start_vals.shape[1]} components; "
-                    f"instead, it has {vals.shape[1]}."
-                ),
-                logger,
-            )
-        if vals.shape[2] != start_vals.shape[2]:
-            raise_log(
-                ValueError(
-                    f"Expected series to have {start_vals.shape[2]} samples; "
-                    f"instead, it has {vals.shape[2]}."
-                ),
-                logger,
-            )
-        cutoff = sum(lags)
-        for lag in reversed(lags):
-            cutoff -= lag
-            to_undiff = vals[cutoff:, :, :]
-            to_undiff[:lag, :, :] = start_vals[cutoff : cutoff + lag, :, :]
-            for i in range(lag):
-                to_undiff[i::lag, :, :] = np.cumsum(to_undiff[i::lag, :, :], axis=0)
-            vals[cutoff:, :, :] = to_undiff
-        vals = Diff.unapply_component_mask(series, vals, component_mask)
-        return TimeSeries(
-            times=series.time_index,
-            values=vals,
-            components=series.components,
-            copy=False,
-            **series._attrs,
-        )
+        pass

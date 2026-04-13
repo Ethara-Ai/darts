@@ -60,48 +60,16 @@ class TFMProgressBar(TQDMProgressBar):
 
     def init_sanity_tqdm(self) -> Tqdm:
         """Override this to customize the tqdm bar for the validation sanity run."""
-        return Tqdm(
-            desc=self.sanity_check_description,
-            position=(2 * self.process_position),
-            disable=not self.enable_sanity_check_bar or self.enable_train_bar_only,
-            leave=False,
-            dynamic_ncols=True,
-            file=sys.stdout,
-        )
+        pass
 
     def init_predict_tqdm(self) -> Tqdm:
         """Override this to customize the tqdm bar for predicting."""
-        return Tqdm(
-            desc=self.predict_description,
-            position=(2 * self.process_position),
-            disable=not self.enable_prediction_bar or self.enable_train_bar_only,
-            leave=True,
-            dynamic_ncols=True,
-            file=sys.stdout,
-            smoothing=0,
-        )
+        pass
 
     def init_train_tqdm(self) -> Tqdm:
         """Override this to customize the tqdm bar for training."""
-        return Tqdm(
-            desc=self.train_description,
-            position=(2 * self.process_position),
-            disable=not self.enable_train_bar,
-            leave=True,
-            dynamic_ncols=True,
-            file=sys.stdout,
-            smoothing=0,
-        )
+        pass
 
     def init_validation_tqdm(self) -> Tqdm:
         """Override this to customize the tqdm bar for validation."""
-        # The train progress bar doesn't exist in `trainer.validate()`
-        has_main_bar = self.trainer.state.fn != "validate"
-        return Tqdm(
-            desc=self.validation_description,
-            position=(2 * self.process_position + has_main_bar),
-            disable=not self.enable_validation_bar or self.enable_train_bar_only,
-            leave=not has_main_bar,
-            dynamic_ncols=True,
-            file=sys.stdout,
-        )
+        pass

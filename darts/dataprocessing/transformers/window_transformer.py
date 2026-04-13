@@ -171,4 +171,4 @@ class WindowTransformer(BaseDataTransformer):
 
     @staticmethod
     def ts_transform(series: TimeSeries, params: Mapping[str, Any]) -> TimeSeries:
-        return series.window_transform(**params["fixed"])
+        pass

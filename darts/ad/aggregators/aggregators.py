@@ -128,13 +128,7 @@ class Aggregator(ABC):
         float | Sequence[float]
             (Sequence of) score for the (sequence of) series.
         """
-        pred_anomalies = self.predict(series)
-        return eval_metric_from_binary_prediction(
-            anomalies=anomalies,
-            pred_anomalies=pred_anomalies,
-            window=window,
-            metric=metric,
-        )
+        pass
 
 
 class FittableAggregator(Aggregator):

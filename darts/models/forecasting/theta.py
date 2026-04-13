@@ -187,18 +187,11 @@ class Theta(LocalForecastingModel):
 
     @property
     def supports_multivariate(self) -> bool:
-        return False
+        pass
 
     @property
     def _target_window_lengths(self) -> tuple[int, int]:
-        if (
-            self.season_mode != SeasonalityMode.NONE
-            and self.seasonality_period
-            and self.seasonality_period > 1
-        ):
-            return 2 * self.seasonality_period, 0
-        else:
-            return 3, 0
+        pass
 
 
 class FourTheta(LocalForecastingModel):
@@ -473,51 +466,12 @@ class FourTheta(LocalForecastingModel):
         FourTheta
             The best performing model on the time series.
         """
-        # Only import if needed
-        from darts.metrics import mae
-
-        if thetas is None:
-            thetas = [1, 2, 3]
-        if (ts.values(copy=False) <= 0).any():
-            drift_mode = [TrendMode.LINEAR]
-            model_mode = [ModelMode.ADDITIVE]
-            season_mode = [SeasonalityMode.ADDITIVE]
-            logger.warning(
-                "The given TimeSeries has negative values. The method will only test "
-                "linear trend and additive modes."
-            )
-        else:
-            season_mode = [season for season in SeasonalityMode]
-            model_mode = [model for model in ModelMode]
-            drift_mode = [trend for trend in TrendMode]
-
-        theta = FourTheta.gridsearch(
-            {
-                "theta": thetas,
-                "model_mode": model_mode,
-                "season_mode": season_mode,
-                "trend_mode": drift_mode,
-                "seasonality_period": [m],
-                "normalization": [normalization],
-            },
-            ts,
-            use_fitted_values=True,
-            metric=mae,
-            n_jobs=n_jobs,
-        )
-        return theta
+        pass
 
     @property
     def supports_multivariate(self) -> bool:
-        return False
+        pass
 
     @property
     def _target_window_lengths(self) -> tuple[int, int]:
-        if (
-            self.season_mode != SeasonalityMode.NONE
-            and self.seasonality_period
-            and self.seasonality_period > 1
-        ):
-            return 2 * self.seasonality_period, 0
-        else:
-            return 3, 0
+        pass

@@ -34,12 +34,7 @@ class OrAggregator(Aggregator):
         self, series: Sequence[TimeSeries], *args, **kwargs
     ) -> Sequence[TimeSeries]:
         def _compononents_or(s: TimeSeries):
-            return TimeSeries(
-                times=s.time_index,
-                values=(s.all_values(copy=False).sum(axis=1) > 0).astype(s.dtype),
-                components=["components_sum"],
-                copy=False,
-            )
+            pass
 
         return _parallel_apply(
             [(s,) for s in series],

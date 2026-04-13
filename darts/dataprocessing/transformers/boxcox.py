@@ -137,65 +137,16 @@ class BoxCox(FittableDataTransformer, InvertibleDataTransformer):
         *args,
         **kwargs,
     ) -> Sequence[float] | pd.Series:
-        lmbda, method = params["fixed"]["_lmbda"], params["fixed"]["_optim_method"]
-        # If `global_fit` is `True`, then `series` will be ` Sequence[TimeSeries]`;
-        # otherwise, `series` is a single `TimeSeries`:
-        if isinstance(series, TimeSeries):
-            series = [series]
-        if lmbda is None:
-            # Compute optimal lmbda for each dimension of the time series. In this case, the return type is
-            # an ndarray and not a Sequence
-            vals = np.concatenate([BoxCox.stack_samples(ts) for ts in series], axis=0)
-            lmbda = np.apply_along_axis(boxcox_normmax, axis=0, arr=vals, method=method)
-
-        elif isinstance(lmbda, Sequence):
-            raise_if(
-                len(lmbda) != series[0].width,
-                "lmbda should have one value per dimension (ie. column or variable) of the time series",
-                logger,
-            )
-        else:
-            # Replicate lmbda to match dimensions of the time series
-            lmbda = [lmbda] * series[0].width
-
-        return lmbda
+        pass
 
     @staticmethod
     def ts_transform(
         series: TimeSeries, params: Mapping[str, Any], **kwargs
     ) -> TimeSeries:
-        lmbda = params["fitted"]
-
-        vals = BoxCox.stack_samples(series)
-        transformed_vals = np.stack(
-            [boxcox(vals[:, i], lmbda=lmbda[i]) for i in range(series.width)], axis=1
-        )
-        transformed_vals = BoxCox.unstack_samples(transformed_vals, series=series)
-        return TimeSeries(
-            times=series.time_index,
-            values=transformed_vals,
-            components=series.components,
-            copy=False,
-            **series._attrs,
-        )
+        pass
 
     @staticmethod
     def ts_inverse_transform(
         series: TimeSeries, params: Mapping[str, Any], **kwargs
     ) -> TimeSeries:
-        lmbda = params["fitted"]
-
-        vals = BoxCox.stack_samples(series)
-        inv_transformed_vals = np.stack(
-            [inv_boxcox(vals[:, i], lmbda[i]) for i in range(series.width)], axis=1
-        )
-        inv_transformed_vals = BoxCox.unstack_samples(
-            inv_transformed_vals, series=series
-        )
-        return TimeSeries(
-            times=series.time_index,
-            values=inv_transformed_vals,
-            components=series.components,
-            copy=False,
-            **series._attrs,
-        )
+        pass

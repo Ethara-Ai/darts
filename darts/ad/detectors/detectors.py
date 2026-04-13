@@ -59,17 +59,7 @@ class Detector(ABC):
         TimeSeriesLike
             binary prediction (1 if considered as an anomaly, 0 if not)
         """
-        called_with_single_series = isinstance(series, TimeSeries)
-        series = _check_input(
-            series,
-            name=name,
-            width_expected=self.width_trained_on,
-            check_deterministic=True,
-        )
-        detected_series = []
-        for s in series:
-            detected_series.append(self._detect_core(s, name=name))
-        return detected_series[0] if called_with_single_series else detected_series
+        pass
 
     def eval_metric(
         self,
@@ -97,12 +87,7 @@ class Detector(ABC):
         float | Sequence[float] | Sequence[Sequence[float]]
             Metric results for each anomaly score
         """
-        return eval_metric_from_binary_prediction(
-            anomalies=anomalies,
-            pred_anomalies=self.detect(pred_scores),
-            window=window,
-            metric=metric,
-        )
+        pass
 
     @abstractmethod
     def _detect_core(self, series: TimeSeries, name: str = "series") -> TimeSeries:
@@ -121,8 +106,7 @@ class FittableDetector(Detector):
         series: TimeSeriesLike,
         name: str = "series",
     ) -> TimeSeriesLike:
-        _assert_fit_called(self._fit_called, name="Detector")
-        return super().detect(series, name=name)
+        pass
 
     def fit(self, series: TimeSeriesLike) -> Self:
         """Trains the detector on the given time series.
@@ -164,8 +148,7 @@ class FittableDetector(Detector):
         TimeSeriesLike
             Binary prediction (1 if considered as an anomaly, 0 if not)
         """
-        self.fit(series)
-        return self.detect(series, name="series")
+        pass
 
     @abstractmethod
     def _fit_core(self, series: Sequence[TimeSeries]) -> None:
@@ -210,66 +193,7 @@ class _BoundedDetectorMixin(ABC):
         upper_bound
             Upper bounds, as a list of values (at least one not None value)
         """
-        if lower_bound is None and upper_bound is None:
-            raise_log(
-                ValueError(
-                    f"`{lower_bound_name} and `{upper_bound_name}` cannot both be `None`."
-                ),
-                logger=logger,
-            )
-
-        def _prep_boundaries(boundaries) -> list[float | None]:
-            """Convert boundaries to List"""
-            return (
-                boundaries.tolist()
-                if isinstance(boundaries, np.ndarray)
-                else (
-                    [boundaries] if not isinstance(boundaries, Sequence) else boundaries
-                )
-            )
-
-        # convert to list
-        lower_bound = _prep_boundaries(lower_bound)
-        upper_bound = _prep_boundaries(upper_bound)
-
-        if all([lo is None for lo in lower_bound]) and all([
-            hi is None for hi in upper_bound
-        ]):
-            raise_log(
-                ValueError("All provided upper and lower bounds values are None."),
-                logger=logger,
-            )
-
-        # match the lengths of the boundaries
-        lower_bound = (
-            lower_bound * len(upper_bound) if len(lower_bound) == 1 else lower_bound
-        )
-        upper_bound = (
-            upper_bound * len(lower_bound) if len(upper_bound) == 1 else upper_bound
-        )
-
-        if not len(lower_bound) == len(upper_bound):
-            raise_log(
-                ValueError(
-                    f"Parameters `{lower_bound_name}` and `{upper_bound_name}` "
-                    f"must be of the same length `n`, found "
-                    f"`{lower_bound_name}`: n={len(lower_bound)} and "
-                    f"`{upper_bound_name}`: n={len(upper_bound)}."
-                ),
-                logger=logger,
-            )
-        if not all([
-            lb is None or ub is None or lb <= ub
-            for (lb, ub) in zip(lower_bound, upper_bound)
-        ]):
-            raise_log(
-                ValueError(
-                    f"All values in `{lower_bound_name}` must be lower or equal"
-                    f"to their corresponding value in `{upper_bound_name}`."
-                ),
-                logger=logger,
-            )
-        return lower_bound, upper_bound
+        pass
 
     @staticmethod
     def _expand_threshold(series: TimeSeries, threshold: list[float]) -> list[float]:

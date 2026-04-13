@@ -41,14 +41,4 @@ class MovingAverageFilter(FilteringModel):
         TimeSeries
             A time series containing the average values
         """
-        transformation = {
-            "function": "mean",
-            "mode": "rolling",
-            "window": self.window,
-            "center": self.centered,
-            "min_periods": 1,
-        }
-
-        return series.window_transform(
-            transforms=transformation, forecasting_safe=False
-        )
+        pass

@@ -173,33 +173,7 @@ def _with_sanity_checks(
 
     def decorator(method_to_sanitize: Callable[..., T]) -> Callable[..., T]:
         @wraps(method_to_sanitize)
-        def sanitized_method(self, *args, **kwargs) -> T:
-            only_args, only_kwargs = {}, {}
-            for sanity_check_method in sanity_check_methods:
-                # Convert all arguments into keyword arguments
-                all_as_kwargs = getcallargs(method_to_sanitize, self, *args, **kwargs)
-
-                # Then separate args from kwargs according to the function's signature
-                only_args = all_as_kwargs.copy()
-                only_kwargs = all_as_kwargs.copy()
-
-                for param_name, param in signature(
-                    method_to_sanitize
-                ).parameters.items():
-                    if (
-                        param.default == Parameter.empty
-                        and param.kind != Parameter.VAR_POSITIONAL
-                    ):
-                        only_kwargs.pop(param_name)
-                    else:
-                        only_args.pop(param_name)
-
-                only_args.pop("self")
-
-                getattr(self, sanity_check_method)(*only_args.values(), **only_kwargs)
-            return method_to_sanitize(self, *only_args.values(), **only_kwargs)
-
-        return sanitized_method
+        pass
 
     return decorator
 
@@ -250,31 +224,11 @@ def _is_method(func: Callable[..., Any]) -> bool:
     bool
         true if `func` is a method, false otherwise.
     """
-    spec = signature(func)
-    return len(spec.parameters) > 0 and list(spec.parameters.keys())[0] == "self"
+    pass
 
 
 def _check_quantiles(quantiles):
-    raise_if_not(
-        all([0 < q < 1 for q in quantiles]),
-        "All provided quantiles must be between 0 and 1.",
-    )
-
-    # we require the median to be present and the quantiles to be symmetric around it,
-    # for correctness of sampling.
-    median_q = 0.5
-    raise_if_not(
-        median_q in quantiles, "median quantile `q=0.5` must be in `quantiles`"
-    )
-    is_centered = [
-        -1e-6 < (median_q - left_q) + (median_q - right_q) < 1e-6
-        for left_q, right_q in zip(quantiles, quantiles[::-1])
-    ]
-    raise_if_not(
-        all(is_centered),
-        "quantiles lower than `q=0.5` need to share same difference to `0.5` as quantiles "
-        "higher than `q=0.5`",
-    )
+    pass
 
 
 def slice_index(
@@ -304,36 +258,7 @@ def slice_index(
         A new index with the same type as the input `index`, but with only the values between `start` and `end`
         included.
     """
-
-    if type(start) is not type(end):
-        raise_log(
-            ValueError(
-                "start and end values must be of the same type (either both integers or both pd.Timestamps)"
-            ),
-            logger,
-        )
-
-    if isinstance(start, pd.Timestamp) and isinstance(index, pd.RangeIndex):
-        raise_log(
-            ValueError(
-                "start and end values are a pd.Timestamp, but time_index is a RangeIndex. "
-                "Please provide an integer start value."
-            ),
-            logger,
-        )
-    if isinstance(start, int) and isinstance(index, pd.DatetimeIndex):
-        raise_log(
-            ValueError(
-                "start and end value are integer, but time_index is a RangeIndex. "
-                "Please provide an integer end value."
-            ),
-            logger,
-        )
-
-    start_idx = index.get_indexer(generate_index(start, length=1), method="nearest")[0]
-    end_idx = index.get_indexer(generate_index(end, length=1), method="nearest")[0]
-
-    return index[start_idx : end_idx + 1]
+    pass
 
 
 def drop_before_index(
@@ -355,7 +280,7 @@ def drop_before_index(
     TimeIndex
         A new index with values before `split_point` dropped.
     """
-    return slice_index(index, split_point, index[-1])
+    pass
 
 
 def drop_after_index(
@@ -377,8 +302,7 @@ def drop_after_index(
     TimeIndex
         A new index with values after `split_point` dropped.
     """
-
-    return slice_index(index, index[0], split_point)
+    pass
 
 
 def n_steps_between(
@@ -711,45 +635,7 @@ def random_method(decorated: Callable[..., T]) -> Callable[..., T]:
     decorated
         A method to be run in an isolated torch random context.
     """
-    from sklearn.utils import check_random_state
-
-    # check that @random_method has been applied to a method.
-    if not _is_method(decorated):
-        raise_log(ValueError("@random_method can only be used on methods."), logger)
-
-    @wraps(decorated)
-    def decorator(self, *args, **kwargs):
-        store_instance = True
-        random_instance = None
-        if "random_state" in kwargs.keys() and kwargs["random_state"] is not None:
-            # get random state from model constructor or `predict()`
-            random_instance = check_random_state(kwargs["random_state"]).get_state()
-            if hasattr(self, "_random_instance"):
-                # do not store random instance when called from `predict()`
-                store_instance = False
-        elif not hasattr(self, "_random_instance"):
-            # get random state for first time from other method
-            random_instance = check_random_state(
-                np.random.randint(0, high=MAX_NUMPY_SEED_VALUE)
-            ).get_state()
-
-        # if no random instance is provided, use the one stored in the class
-        if random_instance is None:
-            random_instance = self._random_instance
-
-        if store_instance:
-            self._random_instance = random_instance
-
-        # handle the randomness
-        np.random.set_state(random_instance)
-        result = decorated(self, *args, **kwargs)
-
-        # update the random state after the function call
-        if store_instance:
-            self._random_instance = np.random.get_state()
-        return result
-
-    return decorator
+    pass
 
 
 class ModelType(Enum):

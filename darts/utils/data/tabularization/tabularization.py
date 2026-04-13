@@ -1822,17 +1822,7 @@ def get_shared_times(
     sort = None if sort else False
 
     def intersection_func(series_or_times_1, series_or_times_2):
-        times_1 = (
-            series_or_times_1.time_index
-            if isinstance(series_or_times_1, TimeSeries)
-            else series_or_times_1
-        )
-        times_2 = (
-            series_or_times_2.time_index
-            if isinstance(series_or_times_2, TimeSeries)
-            else series_or_times_2
-        )
-        return times_1.intersection(times_2, sort=sort)
+        pass
 
     specified_inputs = [series for series in series_or_times if series is not None]
 

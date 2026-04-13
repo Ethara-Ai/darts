@@ -216,12 +216,12 @@ class ForecastingModel(ABC, metaclass=ModelMeta):
         By default, returns True. Needs to be overwritten by models that do not support
         range indexing and raise meaningful exception.
         """
-        return True
+        pass
 
     @property
     def likelihood(self) -> Likelihood | None:
         """Returns the likelihood (if any) that the model uses for probabilistic forecasts."""
-        return None
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
@@ -231,7 +231,7 @@ class ForecastingModel(ABC, metaclass=ModelMeta):
         By default, returns False. Needs to be overwritten by models that do support
         probabilistic predictions.
         """
-        return False
+        pass
 
     @property
     def _supports_non_retrainable_historical_forecasts(self) -> bool:
@@ -242,14 +242,14 @@ class ForecastingModel(ABC, metaclass=ModelMeta):
         By default, returns False. Needs to be overwritten by models that do
         support historical forecasts without retraining.
         """
-        return False
+        pass
 
     @property
     def _supports_val_series(self) -> bool:
         """
         Whether the model supports evaluation series passed to `fit()`.
         """
-        return False
+        pass
 
     @property
     @abstractmethod
@@ -263,35 +263,35 @@ class ForecastingModel(ABC, metaclass=ModelMeta):
         """
         Whether model supports past covariates
         """
-        return False
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
         """
         Whether model supports future covariates
         """
-        return False
+        pass
 
     @property
     def supports_static_covariates(self) -> bool:
         """
         Whether model supports static covariates
         """
-        return False
+        pass
 
     @property
     def supports_sample_weight(self) -> bool:
         """
         Whether model supports sample weight for training.
         """
-        return False
+        pass
 
     @property
     def supports_likelihood_parameter_prediction(self) -> bool:
         """
         Whether model instance supports direct prediction of likelihood parameters
         """
-        return self.likelihood is not None
+        pass
 
     @property
     @abstractmethod
@@ -305,49 +305,49 @@ class ForecastingModel(ABC, metaclass=ModelMeta):
         """
         Whether the model uses past covariates, once fitted.
         """
-        return self._uses_past_covariates
+        pass
 
     @property
     def uses_future_covariates(self) -> bool:
         """
         Whether the model uses future covariates, once fitted.
         """
-        return self._uses_future_covariates
+        pass
 
     @property
     def uses_static_covariates(self) -> bool:
         """
         Whether the model uses static covariates, once fitted.
         """
-        return self._uses_static_covariates
+        pass
 
     @property
     def considers_static_covariates(self) -> bool:
         """
         Whether the model considers static covariates, if there are any.
         """
-        return self._considers_static_covariates
+        pass
 
     @property
     def supports_optimized_historical_forecasts(self) -> bool:
         """
         Whether the model supports optimized historical forecasts
         """
-        return False
+        pass
 
     @property
     def output_chunk_length(self) -> int | None:
         """
         Number of time steps predicted at once by the model, not defined for statistical models.
         """
-        return None
+        pass
 
     @property
     def output_chunk_shift(self) -> int:
         """
         Number of time steps that the output/prediction starts after the end of the input.
         """
-        return 0
+        pass
 
     @abstractmethod
     def predict(
@@ -481,7 +481,7 @@ class ForecastingModel(ABC, metaclass=ModelMeta):
         """
         The minimum required length for the training series.
         """
-        return sum(self._target_window_lengths) + (self.min_train_samples - 1)
+        pass
 
     @property
     @abstractmethod
@@ -639,12 +639,7 @@ class ForecastingModel(ABC, metaclass=ModelMeta):
         ValueError
             when a check on the parameter does not pass.
         """
-        # parse args and kwargs
-        series = args[0]
-        is_conformal = kwargs.get("is_conformal", False)
-        _historical_forecasts_general_checks(
-            self, series, kwargs, is_conformal=is_conformal
-        )
+        pass
 
     def _get_last_prediction_time(
         self,
@@ -654,11 +649,7 @@ class ForecastingModel(ABC, metaclass=ModelMeta):
         latest_possible_prediction_start,
     ):
         # if `overlap_end` is True, we can use the pre-computed latest possible first prediction point
-        if overlap_end:
-            return latest_possible_prediction_start
-
-        # otherwise, the upper bound for the last time step of the last prediction is the end of the target series
-        return series.time_index[-forecast_horizon]
+        pass
 
     def _check_optimizable_historical_forecasts(
         self,
@@ -1802,203 +1793,7 @@ class ForecastingModel(ABC, metaclass=ModelMeta):
             along with a dictionary containing these best hyper-parameters,
             and metric score for the best hyper-parameters.
         """
-        raise_if_not(
-            (forecast_horizon is not None)
-            + (val_series is not None)
-            + use_fitted_values
-            == 1,
-            "Please pass exactly one of the arguments 'forecast_horizon', "
-            "'val_series' or 'use_fitted_values'.",
-            logger,
-        )
-
-        if not isinstance(parameters, dict):
-            raise_log(
-                ValueError(
-                    f"`parameters` should be a dictionary, received a: {type(parameters)}."
-                )
-            )
-
-        if not all(
-            isinstance(params, list | np.ndarray) for params in parameters.values()
-        ):
-            raise_log(
-                ValueError(
-                    "Every value in the `parameters` dictionary should be a list or a np.ndarray."
-                ),
-                logger,
-            )
-
-        if use_fitted_values:
-            raise_if_not(
-                hasattr(
-                    model_class(**{k: v[0] for k, v in parameters.items()}),
-                    "fitted_values",
-                ),
-                "The model must have a fitted_values attribute to compare with the train TimeSeries (local models)",
-                logger,
-            )
-
-        elif val_series is not None:
-            raise_if_not(
-                series.width == val_series.width,
-                "Training and validation series require the same number of components.",
-                logger,
-            )
-
-        data_transformers = _convert_data_transformers(
-            data_transformers=data_transformers, copy=True
-        )
-
-        if fit_kwargs is None:
-            fit_kwargs = dict()
-        if predict_kwargs is None:
-            predict_kwargs = dict()
-
-        # compute all hyperparameter combinations from selection
-        params_cross_product = list(product(*parameters.values()))
-
-        # If n_random_samples has been set, randomly select a subset of the full parameter cross product to search with
-        if n_random_samples is not None:
-            params_cross_product = model_class._sample_params(
-                params_cross_product, n_random_samples
-            )
-
-        # iterate through all combinations of the provided parameters and choose the best one
-        iterator = _build_tqdm_iterator(
-            zip(params_cross_product),
-            verbose,
-            total=len(params_cross_product),
-            desc="gridsearch",
-        )
-
-        def _evaluate_combination(param_combination) -> float:
-            param_combination_dict = dict(
-                list(zip(parameters.keys(), param_combination))
-            )
-            if param_combination_dict.get("model_name", None):
-                current_time = time.strftime("%Y-%m-%d_%H.%M.%S.%f", time.localtime())
-                param_combination_dict["model_name"] = (
-                    f"{current_time}_{param_combination_dict['model_name']}"
-                )
-
-            model = model_class(**param_combination_dict)
-            if use_fitted_values:  # fitted value mode
-                if data_transformers:
-                    series_, _, past_covariates_, future_covariates_ = (
-                        _apply_data_transformers(
-                            series=series,
-                            pred_series=None,
-                            past_covariates=past_covariates,
-                            future_covariates=future_covariates,
-                            data_transformers=data_transformers,
-                            max_future_cov_lag=model.extreme_lags[5],
-                            fit_transformers=True,
-                        )
-                    )
-                else:
-                    series_ = series
-                    past_covariates_ = past_covariates
-                    future_covariates_ = future_covariates
-
-                model._fit_wrapper(
-                    series=series_,
-                    past_covariates=past_covariates_,
-                    future_covariates=future_covariates_,
-                    sample_weight=sample_weight,
-                    **fit_kwargs,
-                )
-                fitted_values = TimeSeries(
-                    times=series.time_index,
-                    values=model.fitted_values,
-                    copy=False,
-                )
-                if data_transformers and "series" in data_transformers:
-                    fitted_values = _apply_inverse_data_transformers(
-                        series=series_,
-                        forecasts=fitted_values,
-                        data_transformers=data_transformers,
-                        series_idx=None,
-                    )
-                error = metric(series, fitted_values)
-            elif val_series is None:  # expanding window mode
-                error = model.backtest(
-                    series=series,
-                    past_covariates=past_covariates,
-                    future_covariates=future_covariates,
-                    num_samples=1,
-                    start=start,
-                    start_format=start_format,
-                    forecast_horizon=forecast_horizon,
-                    stride=stride,
-                    metric=metric,
-                    reduction=reduction,
-                    last_points_only=last_points_only,
-                    verbose=verbose,
-                    show_warnings=show_warnings,
-                    data_transformers=data_transformers,
-                    fit_kwargs=fit_kwargs,
-                    predict_kwargs=predict_kwargs,
-                    sample_weight=sample_weight,
-                    random_state=random_state,
-                )
-            else:  # split mode
-                if data_transformers:
-                    series_, _, past_covariates_, future_covariates_ = (
-                        _apply_data_transformers(
-                            series=series,
-                            pred_series=None,
-                            past_covariates=past_covariates,
-                            future_covariates=future_covariates,
-                            data_transformers=data_transformers,
-                            max_future_cov_lag=model.extreme_lags[5],
-                            fit_transformers=True,
-                        )
-                    )
-                else:
-                    series_ = series
-                    past_covariates_ = past_covariates
-                    future_covariates_ = future_covariates
-
-                model._fit_wrapper(
-                    series=series_,
-                    past_covariates=past_covariates_,
-                    future_covariates=future_covariates_,
-                    sample_weight=sample_weight,
-                    **fit_kwargs,
-                )
-                pred = model._predict_wrapper(
-                    n=len(val_series),
-                    series=series_,
-                    past_covariates=past_covariates_,
-                    future_covariates=future_covariates_,
-                    num_samples=1,
-                    verbose=verbose,
-                    random_state=random_state,
-                    **predict_kwargs,
-                )
-                pred = _apply_inverse_data_transformers(
-                    series=series_,
-                    forecasts=pred,
-                    data_transformers=data_transformers,
-                )
-                error = metric(val_series, pred)
-
-            return float(error)
-
-        errors: list[float] = _parallel_apply(
-            iterator, _evaluate_combination, n_jobs, {}, {}
-        )
-
-        min_error = min(errors)
-
-        best_param_combination = dict(
-            list(zip(parameters.keys(), params_cross_product[errors.index(min_error)]))
-        )
-
-        logger.info("Chosen parameters: " + str(best_param_combination))
-
-        return model_class(**best_param_combination), best_param_combination, min_error
+        pass
 
     def residuals(
         self,
@@ -2622,27 +2417,11 @@ class ForecastingModel(ABC, metaclass=ModelMeta):
     def _sample_params(model_class, params, n_random_samples):
         """Select the absolute number of samples randomly if an integer has been supplied. If a float has been
         supplied, select a fraction"""
-
-        if isinstance(n_random_samples, int):
-            raise_if_not(
-                (n_random_samples > 0) and (n_random_samples <= len(params)),
-                "If supplied as an integer, n_random_samples must be greater than 0 and less"
-                "than or equal to the size of the cartesian product of the hyperparameters.",
-            )
-            return sample(params, n_random_samples)
-
-        if isinstance(n_random_samples, float):
-            raise_if_not(
-                (n_random_samples > 0.0) and (n_random_samples <= 1.0),
-                "If supplied as a float, n_random_samples must be greater than 0.0 and less than 1.0.",
-            )
-            return sample(params, int(n_random_samples * len(params)))
+        pass
 
     def _extract_model_creation_params(self):
         """extracts immutable model creation parameters from `ModelMeta` and deletes reference."""
-        model_params = copy.deepcopy(self._model_call)
-        del self.__class__._model_call
-        return model_params
+        pass
 
     def untrained_model(self):
         """Returns a new (untrained) model instance created with the same parameters."""
@@ -2650,9 +2429,7 @@ class ForecastingModel(ABC, metaclass=ModelMeta):
 
     @property
     def model_params(self) -> dict:
-        return (
-            self._model_params if hasattr(self, "_model_params") else self._model_call
-        )
+        pass
 
     @classmethod
     def _default_save_path(cls) -> str:
@@ -2921,7 +2698,7 @@ class LocalForecastingModel(ForecastingModel, ABC):
         list[int] | None,
         list[int] | None,
     ]:
-        return None, None, False, False, None, None
+        pass
 
     @abstractmethod
     def fit(
@@ -2947,24 +2724,24 @@ class LocalForecastingModel(ForecastingModel, ABC):
         #  TransferableFutureCovariatesLocalForecastingModel, where there is a difference between fit and predict mode)
         #  do not yet. In general, Local models train on the entire series (input=output), different to Global models
         #  that use an input to predict an output.
-        return -self.min_train_series_length, -1, None, None, None, None, 0
+        pass
 
     @property
     def supports_transferable_series_prediction(self) -> bool:
         """
         Whether the model supports prediction for any input `series`.
         """
-        return False
+        pass
 
     @property
     def min_train_samples(self) -> int:
         # local models do not work with samples, so only one training sample is needed
-        return 1
+        pass
 
     @property
     def _target_window_lengths(self) -> tuple[int, int]:
         # local models do not work with samples, so the length of the training sample is not tied to lags
-        return 3, self.output_chunk_length or 0
+        pass
 
 
 class GlobalForecastingModel(ForecastingModel, ABC):
@@ -3189,28 +2966,28 @@ class GlobalForecastingModel(ForecastingModel, ABC):
     @property
     def _supports_non_retrainable_historical_forecasts(self) -> bool:
         """GlobalForecastingModel supports historical forecasts without retraining the model"""
-        return True
+        pass
 
     @property
     def supports_optimized_historical_forecasts(self) -> bool:
         """
         Whether the model supports optimized historical forecasts
         """
-        return True
+        pass
 
     @property
     def supports_transferable_series_prediction(self) -> bool:
         """
         Whether the model supports prediction for any input `series`.
         """
-        return True
+        pass
 
     @property
     def supports_sample_weight(self) -> bool:
         """
         Whether model supports sample weight for training.
         """
-        return True
+        pass
 
 
 class FutureCovariatesLocalForecastingModel(LocalForecastingModel, ABC):
@@ -3405,7 +3182,7 @@ class FutureCovariatesLocalForecastingModel(LocalForecastingModel, ABC):
         list[int] | None,
         list[int] | None,
     ]:
-        return None, None, False, True, None, None
+        pass
 
     def _verify_passed_predict_covariates(self, future_covariates: TimeSeries):
         """Simple check if user supplied/did not supply covariates as done at fitting time."""
@@ -3440,7 +3217,7 @@ class FutureCovariatesLocalForecastingModel(LocalForecastingModel, ABC):
     @property
     def _supress_generate_predict_encoding(self) -> bool:
         """Controls whether encodings should be generated in :func:`FutureCovariatesLocalForecastingModel.predict()``"""
-        return False
+        pass
 
     @property
     def extreme_lags(
@@ -3458,11 +3235,11 @@ class FutureCovariatesLocalForecastingModel(LocalForecastingModel, ABC):
         #  TransferableFutureCovariatesLocalForecastingModel, where there is a difference between fit and predict mode)
         #  do not yet. In general, Local models train on the entire series (input=output), different to Global models
         #  that use an input to predict an output.
-        return -self.min_train_series_length, -1, None, None, 0, 0, 0
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return True
+        pass
 
 
 class TransferableFutureCovariatesLocalForecastingModel(
@@ -3626,12 +3403,12 @@ class TransferableFutureCovariatesLocalForecastingModel(
         """
         Whether the model supports prediction for any input `series`.
         """
-        return True
+        pass
 
     @property
     def _supports_non_retrainable_historical_forecasts(self) -> bool:
-        return True
+        pass
 
     @property
     def _supress_generate_predict_encoding(self) -> bool:
-        return True
+        pass

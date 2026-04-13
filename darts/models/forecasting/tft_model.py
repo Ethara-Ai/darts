@@ -338,42 +338,42 @@ class _TFTModule(PLForecastingModule):
         """
         List of all continuous variables in model
         """
-        return self.variables_meta["model_config"]["reals_input"]
+        pass
 
     @property
     def static_variables(self) -> list[str]:
         """
         List of all static variables in model
         """
-        return self.variables_meta["model_config"]["static_input"]
+        pass
 
     @property
     def numeric_static_variables(self) -> list[str]:
         """
         List of numeric static variables in model
         """
-        return self.variables_meta["model_config"]["static_input_numeric"]
+        pass
 
     @property
     def categorical_static_variables(self) -> list[str]:
         """
         List of categorical static variables in model
         """
-        return self.variables_meta["model_config"]["static_input_categorical"]
+        pass
 
     @property
     def encoder_variables(self) -> list[str]:
         """
         List of all encoder variables in model (excluding static variables)
         """
-        return self.variables_meta["model_config"]["time_varying_encoder_input"]
+        pass
 
     @property
     def decoder_variables(self) -> list[str]:
         """
         List of all decoder variables in model (excluding static variables)
         """
-        return self.variables_meta["model_config"]["time_varying_decoder_input"]
+        pass
 
     @staticmethod
     def expand_static_context(context: torch.Tensor) -> torch.Tensor:
@@ -408,9 +408,7 @@ class _TFTModule(PLForecastingModule):
         """
         Returns causal mask to apply for self-attention layer.
         """
-        eye = torch.eye(time_steps, dtype=dtype, device=device)
-        mask = torch.cumsum(eye.unsqueeze(0).repeat(batch_size, 1, 1), dim=1)
-        return mask < 1
+        pass
 
     @staticmethod
     def get_attention_mask_future(
@@ -1196,4 +1194,4 @@ class TFTModel(MixedCovariatesTorchModel):
 
     @property
     def supports_static_covariates(self) -> bool:
-        return True
+        pass

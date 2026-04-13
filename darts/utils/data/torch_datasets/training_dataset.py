@@ -307,28 +307,7 @@ class ShiftedTorchTrainingDataset(TorchTrainingDataset):
 
     def _get_end_of_output_idx(self, series, series_idx, idx):
         # determine the actual number of possible samples in this time series
-        n_samples_in_ts = ceil(
-            (len(series) - self.size_of_both_chunks + 1) / self.stride
-        )
-
-        if n_samples_in_ts < 1:
-            raise_log(
-                ValueError(
-                    f"The dataset contains target `series` that are too short to extract "
-                    f"even a single example. Expected min length: `{self.size_of_both_chunks}`, "
-                    f"received length `{len(series)}` (at series sequence idx `{series_idx}`)."
-                ),
-                logger=logger,
-            )
-
-        # determine the index at the end of the output chunk
-        # it is originally in [0, self.max_samples_per_ts), so we use a modulo to have it in [0, n_samples_in_ts)
-        return (
-            len(series)
-            - (idx - (series_idx * self.max_samples_per_ts))
-            % n_samples_in_ts
-            * self.stride
-        )
+        pass
 
 
 class SequentialTorchTrainingDataset(ShiftedTorchTrainingDataset):
@@ -547,20 +526,4 @@ class HorizonBasedTorchTrainingDataset(SequentialTorchTrainingDataset):
 
     def _get_end_of_output_idx(self, series, series_idx, idx):
         # determine the actual number of possible samples in this time series
-        min_length = (self.lookback + self.max_lh) * self.output_chunk_length
-        if len(series) < min_length:
-            raise_log(
-                ValueError(
-                    f"The dataset contains target `series` that are too short to extract "
-                    f"even a single example. Expected min length: `{min_length}`, received "
-                    f"length `{len(series)}` (at series sequence idx `{series_idx}`)."
-                ),
-                logger=logger,
-            )
-
-        # determine the index lh_idx of the forecasting point (the last point of the input series, before the target)
-        # lh_idx should be in [0, self.max_samples_per_ts)
-        lh_idx = (idx - (series_idx * self.max_samples_per_ts)) * self.stride
-
-        # determine the index at the end of the output chunk
-        return len(series) - ((self.min_lh - 1) * self.output_chunk_length + lh_idx)
+        pass

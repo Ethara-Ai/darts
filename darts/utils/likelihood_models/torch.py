@@ -71,26 +71,15 @@ MIN_CAUCHY_GAMMA_SAMPLING = 1e-100
 
 # Some utils for checking parameters' domains
 def _check(param, predicate, param_name, condition_str):
-    if param is None:
-        return
-    if isinstance(param, collections.abc.Sequence | np.ndarray):
-        raise_if_not(
-            all(predicate(p) for p in param),
-            f"All provided parameters {param_name} must be {condition_str}.",
-        )
-    else:
-        raise_if_not(
-            predicate(param),
-            f"The parameter {param_name} must be {condition_str}.",
-        )
+    pass
 
 
 def _check_strict_positive(param, param_name=""):
-    _check(param, lambda p: p > 0, param_name, "strictly positive")
+    pass
 
 
 def _check_in_open_0_1_intvl(param, param_name=""):
-    _check(param, lambda p: 0 < p < 1, param_name, "in the open interval (0, 1)")
+    pass
 
 
 class TorchLikelihood(Likelihood, ABC):
@@ -127,44 +116,14 @@ class TorchLikelihood(Likelihood, ABC):
         Computes a loss from a `model_output`, which represents the parameters of a given probability
         distribution for every ground truth value in `target`, and the `target` itself.
         """
-        params_out = self._params_from_output(model_output)
-        loss = self._nllloss(params_out, target, sample_weight)
-
-        prior_params = self._prior_params
-        use_prior = prior_params is not None and any(
-            p is not None for p in prior_params
-        )
-        if use_prior:
-            out_distr = self._distr_from_params(params_out)
-            device = params_out[0].device
-            prior_params = tuple(
-                # use model output as "prior" for parameters not specified as prior
-                (
-                    torch.tensor(prior_params[i]).to(device)
-                    if prior_params[i] is not None
-                    else params_out[i]
-                )
-                for i in range(len(prior_params))
-            )
-            prior_distr = self._distr_from_params(prior_params)
-
-            # Loss regularization using the prior distribution
-            loss += self.prior_strength * torch.mean(
-                kl_divergence(prior_distr, out_distr)
-            )
-
-        return loss
+        pass
 
     def _nllloss(self, params_out, target, sample_weight):
         """
         This is the basic way to compute the NLL loss. It can be overwritten by likelihoods for which
         PyTorch proposes a numerically better NLL loss.
         """
-        out_distr = self._distr_from_params(params_out)
-        loss = -out_distr.log_prob(target)
-        if sample_weight is not None:
-            loss = loss * sample_weight
-        return loss.mean()
+        pass
 
     @property
     def _prior_params(self):
@@ -172,7 +131,7 @@ class TorchLikelihood(Likelihood, ABC):
         Has to be overwritten by the Likelihood objects supporting specifying a prior distribution on the
         outputs. If it returns None, no prior will be used and the model will be trained with plain maximum likelihood.
         """
-        return None
+        pass
 
     @abstractmethod
     def _distr_from_params(self, params: tuple) -> torch.distributions.Distribution:
@@ -273,25 +232,14 @@ class GaussianLikelihood(TorchLikelihood):
         )
 
     def _nllloss(self, params_out, target, sample_weight):
-        means_out, sigmas_out = params_out
-        # Note: GaussianNLLLoss expects variance (and not stdev)
-        cont_var = sigmas_out.contiguous() ** 2
-        loss = self.nllloss(means_out.contiguous(), target.contiguous(), cont_var)
-        # apply Beta-NLL
-        if self.beta_nll > 0.0:
-            # Note: there is no mean reduction if beta_nll > 0, so we compute it here
-            loss = loss * (cont_var.detach() ** self.beta_nll)
-        if sample_weight is not None:
-            loss = loss * sample_weight
-        return loss.mean()
+        pass
 
     @property
     def _prior_params(self):
-        return self.prior_mu, self.prior_sigma
+        pass
 
     def _distr_from_params(self, params):
-        mu, sigma = params
-        return _Normal(mu, sigma)
+        pass
 
     def sample(self, model_output: torch.Tensor) -> torch.Tensor:
         mu, sigma = self._params_from_output(model_output)
@@ -334,19 +282,14 @@ class PoissonLikelihood(TorchLikelihood):
         )
 
     def _nllloss(self, params_out, target, sample_weight):
-        lambda_out = params_out
-        loss = self.nllloss(lambda_out, target)
-        if sample_weight is not None:
-            loss = loss * sample_weight
-        return loss.mean()
+        pass
 
     @property
     def _prior_params(self):
-        return (self.prior_lambda,)
+        pass
 
     def _distr_from_params(self, params):
-        lmbda = params[0]
-        return _Poisson(lmbda)
+        pass
 
     def sample(self, model_output: torch.Tensor) -> torch.Tensor:
         model_lambda = self._params_from_output(model_output)
@@ -382,7 +325,7 @@ class NegativeBinomialLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return None
+        pass
 
     @staticmethod
     def _get_r_and_p_from_mu_and_alpha(mu, alpha):
@@ -392,9 +335,7 @@ class NegativeBinomialLikelihood(TorchLikelihood):
         return r, p
 
     def _distr_from_params(self, params):
-        mu, alpha = params
-        r, p = NegativeBinomialLikelihood._get_r_and_p_from_mu_and_alpha(mu, alpha)
-        return _NegativeBinomial(r, p)
+        pass
 
     def sample(self, model_output: torch.Tensor) -> torch.Tensor:
         mu, alpha = self._params_from_output(model_output)
@@ -444,11 +385,10 @@ class BernoulliLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return (self.prior_p,)
+        pass
 
     def _distr_from_params(self, params):
-        p = params[0]
-        return _Bernoulli(p)
+        pass
 
     def sample(self, model_output: torch.Tensor) -> torch.Tensor:
         model_p = self._params_from_output(model_output)
@@ -493,11 +433,10 @@ class BetaLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return self.prior_alpha, self.prior_beta
+        pass
 
     def _distr_from_params(self, params):
-        alpha, beta = params
-        return _Beta(alpha, beta)
+        pass
 
     def sample(self, model_output: torch.Tensor) -> torch.Tensor:
         alpha, beta = self._params_from_output(model_output)
@@ -547,11 +486,10 @@ class CauchyLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return self.prior_xzero, self.prior_gamma
+        pass
 
     def _distr_from_params(self, params):
-        xzero, gamma = params
-        return _Cauchy(xzero, gamma)
+        pass
 
     def sample(self, model_output: torch.Tensor) -> torch.Tensor:
         xzero, gamma = self._params_from_output(model_output)
@@ -596,11 +534,10 @@ class ContinuousBernoulliLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return (self.prior_lambda,)
+        pass
 
     def _distr_from_params(self, params):
-        lmbda = params[0]
-        return _ContinuousBernoulli(lmbda)
+        pass
 
     def sample(self, model_output: torch.Tensor) -> torch.Tensor:
         model_lmbda = self._params_from_output(model_output)
@@ -642,11 +579,10 @@ class DirichletLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return (self.prior_alphas,)
+        pass
 
     def _distr_from_params(self, params: tuple):
-        alphas = params[0]
-        return _Dirichlet(alphas)
+        pass
 
     def sample(self, model_output: torch.Tensor) -> torch.Tensor:
         alphas = self._params_from_output(model_output)
@@ -693,11 +629,10 @@ class ExponentialLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return (self.prior_lambda,)
+        pass
 
     def _distr_from_params(self, params: tuple):
-        lmbda = params[0]
-        return _Exponential(lmbda)
+        pass
 
     def sample(self, model_output: torch.Tensor) -> torch.Tensor:
         lmbda = self._params_from_output(model_output)
@@ -742,11 +677,10 @@ class GammaLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return self.prior_alpha, self.prior_beta
+        pass
 
     def _distr_from_params(self, params: tuple):
-        alpha, beta = params
-        return _Gamma(alpha, beta)
+        pass
 
     def sample(self, model_output: torch.Tensor) -> torch.Tensor:
         alpha, beta = self._params_from_output(model_output)
@@ -788,11 +722,10 @@ class GeometricLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return (self.prior_p,)
+        pass
 
     def _distr_from_params(self, params: tuple):
-        p = params[0]
-        return _Geometric(p)
+        pass
 
     def sample(self, model_output) -> torch.Tensor:
         p = self._params_from_output(model_output)
@@ -836,11 +769,10 @@ class GumbelLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return self.prior_mu, self.prior_beta
+        pass
 
     def _distr_from_params(self, params: tuple):
-        mu, beta = params
-        return _Gumbel(mu, beta)
+        pass
 
     def sample(self, model_output) -> torch.Tensor:
         mu, beta = self._params_from_output(model_output)
@@ -882,11 +814,10 @@ class HalfNormalLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return (self.prior_sigma,)
+        pass
 
     def _distr_from_params(self, params: tuple):
-        sigma = params[0]
-        return _HalfNormal(sigma)
+        pass
 
     def sample(self, model_output: torch.Tensor) -> torch.Tensor:
         sigma = self._params_from_output(model_output)
@@ -930,11 +861,10 @@ class LaplaceLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return self.prior_mu, self.prior_b
+        pass
 
     def _distr_from_params(self, params: tuple):
-        mu, b = params
-        return _Laplace(mu, b)
+        pass
 
     def sample(self, model_output) -> torch.Tensor:
         mu, b = self._params_from_output(model_output)
@@ -979,11 +909,10 @@ class LogNormalLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return self.prior_mu, self.prior_sigma
+        pass
 
     def _distr_from_params(self, params):
-        mu, sigma = params
-        return _LogNormal(mu, sigma)
+        pass
 
     def sample(self, model_output: torch.Tensor) -> torch.Tensor:
         mu, sigma = self._params_from_output(model_output)
@@ -1023,11 +952,10 @@ class WeibullLikelihood(TorchLikelihood):
 
     @property
     def _prior_params(self):
-        return None
+        pass
 
     def _distr_from_params(self, params: tuple):
-        lmba, k = params
-        return _Weibull(lmba, k)
+        pass
 
     def sample(self, model_output) -> torch.Tensor:
         lmbda, k = self._params_from_output(model_output)
@@ -1175,36 +1103,11 @@ class QuantileRegression(TorchLikelihood):
         sample_weight
             must be of shape (n_samples, n_timesteps, n_target_variables)
         """
-        dim_q = 3
-        device = model_output.device
-
-        # test if torch model forward produces correct output and store quantiles tensor
-        if self.first:
-            raise_if_not(
-                len(model_output.shape) == 4
-                and len(target.shape) == 3
-                and model_output.shape[:2] == target.shape[:2],
-                "mismatch between predicted and target shape",
-            )
-            raise_if_not(
-                model_output.shape[dim_q] == len(self.quantiles),
-                "mismatch between number of predicted quantiles and target quantiles",
-            )
-            self.quantiles_tensor = torch.tensor(self.quantiles).to(device)
-            self.first = False
-
-        errors = target.unsqueeze(-1) - model_output
-        losses = torch.max(
-            (self.quantiles_tensor - 1) * errors, self.quantiles_tensor * errors
-        ).sum(dim=dim_q)
-
-        if sample_weight is not None:
-            losses = losses * sample_weight
-        return losses.mean()
+        pass
 
     def _distr_from_params(self, params: tuple) -> None:
         # This should not be called in this class (we are abusing Likelihood)
-        return None
+        pass
 
     def _params_from_output(self, model_output: torch.Tensor) -> None:
         # This should not be called in this class (we are abusing Likelihood)

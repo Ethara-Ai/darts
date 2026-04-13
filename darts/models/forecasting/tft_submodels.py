@@ -105,11 +105,11 @@ class _MultiEmbedding(nn.Module):
 
     @property
     def input_size(self) -> int:
-        return len(self.variable_names)
+        pass
 
     @property
     def output_size(self) -> dict[str, int]:
-        return {name: sizes[1] for name, sizes in self.embedding_sizes.items()}
+        pass
 
     def forward(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
         """
@@ -193,11 +193,7 @@ class _GatedLinearUnit(nn.Module):
         self.init_weights()
 
     def init_weights(self):
-        for n, p in self.named_parameters():
-            if "bias" in n:
-                torch.nn.init.zeros_(p)
-            elif "fc" in n:
-                torch.nn.init.xavier_uniform_(p)
+        pass
 
     def forward(self, x):
         if self.dropout is not None:
@@ -370,15 +366,7 @@ class _GatedResidualNetwork(nn.Module):
         )
 
     def init_weights(self):
-        for name, p in self.named_parameters():
-            if "bias" in name:
-                torch.nn.init.zeros_(p)
-            elif "fc1" in name or "fc2" in name:
-                torch.nn.init.kaiming_normal_(
-                    p, a=0, mode="fan_in", nonlinearity="leaky_relu"
-                )
-            elif "context" in name:
-                torch.nn.init.xavier_uniform_(p)
+        pass
 
     def forward(self, x, context=None, residual=None):
         if residual is None:
@@ -479,14 +467,11 @@ class _VariableSelectionNetwork(nn.Module):
 
     @property
     def input_size_total(self):
-        return sum(
-            size if name in self.input_embedding_flags else size
-            for name, size in self.input_sizes.items()
-        )
+        pass
 
     @property
     def num_inputs(self):
-        return len(self.input_sizes)
+        pass
 
     def forward(self, x: dict[str, torch.Tensor], context: torch.Tensor | None = None):
         if self.num_inputs > 1:
@@ -577,11 +562,7 @@ class _InterpretableMultiHeadAttention(nn.Module):
         self.init_weights()
 
     def init_weights(self):
-        for name, p in self.named_parameters():
-            if "bias" not in name:
-                torch.nn.init.xavier_uniform_(p)
-            else:
-                torch.nn.init.zeros_(p)
+        pass
 
     def forward(self, q, k, v, mask=None) -> tuple[torch.Tensor, torch.Tensor]:
         heads = []

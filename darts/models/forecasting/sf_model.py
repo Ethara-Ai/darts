@@ -392,35 +392,35 @@ class StatsForecastModel(TransferableFutureCovariatesLocalForecastingModel):
 
     @property
     def supports_multivariate(self) -> bool:
-        return False
+        pass
 
     @property
     def _target_window_lengths(self) -> tuple[int, int]:
-        return 10, 0
+        pass
 
     @property
     def _supports_range_index(self) -> bool:
-        return True
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
-        return self.likelihood is not None
+        pass
 
     @property
     def _supports_native_transferable_series(self) -> bool:
-        return hasattr(self.model, "forward")
+        pass
 
     @property
     def _supports_native_future_covariates(self) -> bool:
-        return self.model.uses_exog
+        pass
 
     @property
     def likelihood(self) -> QuantilePrediction:
-        return self._likelihood
+        pass
 
     @property
     def _supports_non_retrainable_historical_forecasts(self) -> bool:
-        return self._supports_native_transferable_series
+        pass
 
 
 def _unpack_sf_dict(

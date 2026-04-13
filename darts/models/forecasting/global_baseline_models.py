@@ -210,12 +210,7 @@ class _GlobalNaiveModel(MixedCovariatesTorchModel, ABC):
         skip_checks: bool = False,
         **kwargs,
     ):
-        raise_log(
-            NotImplementedError(
-                "GlobalNaiveModels do not support weights loading since they do not have any weights/parameters."
-            ),
-            logger=logger,
-        )
+        pass
 
     def _verify_predict_sample(self, predict_sample: tuple):
         # naive models do not have to be trained, predict sample does not
@@ -224,20 +219,20 @@ class _GlobalNaiveModel(MixedCovariatesTorchModel, ABC):
 
     @property
     def supports_likelihood_parameter_prediction(self) -> bool:
-        return False
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
-        return False
+        pass
 
     @property
     def supports_static_covariates(self) -> bool:
-        return True
+        pass
 
     @property
     def _requires_training(self) -> bool:
         # naive models do not have to be trained.
-        return False
+        pass
 
     def _build_train_dataset(
         self,
@@ -265,15 +260,15 @@ class _GlobalNaiveModel(MixedCovariatesTorchModel, ABC):
 class _NoCovariatesMixin:
     @property
     def supports_static_covariates(self) -> bool:
-        return False
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return False
+        pass
 
     @property
     def supports_past_covariates(self) -> bool:
-        return False
+        pass
 
 
 class _GlobalNaiveAggregateModule(_GlobalNaiveModule):

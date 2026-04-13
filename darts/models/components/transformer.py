@@ -31,8 +31,7 @@ class CustomFeedForwardEncoderLayer(nn.TransformerEncoderLayer):
 
     # overwrite the feed forward block
     def _ff_block(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.ffn(x)
-        return self.dropout(x)
+        pass
 
 
 class CustomFeedForwardDecoderLayer(nn.TransformerDecoderLayer):
@@ -57,5 +56,4 @@ class CustomFeedForwardDecoderLayer(nn.TransformerDecoderLayer):
 
     # overwrite the feed forward block
     def _ff_block(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.ffn(x)
-        return self.dropout(x)
+        pass

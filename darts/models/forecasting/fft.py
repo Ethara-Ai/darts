@@ -287,13 +287,11 @@ class FFT(LocalForecastingModel):
 
     @property
     def supports_multivariate(self) -> bool:
-        return False
+        pass
 
     def _exp_trend(self, x) -> Callable:
         """Helper function, used to make FFT model pickable."""
-        return np.exp(self.trend_coefficients[1]) * np.exp(
-            self.trend_coefficients[0] * x
-        )
+        pass
 
     def _poly_trend(self, trend_coefficients) -> Callable:
         """Helper function, for consistency with the other trends"""
@@ -301,7 +299,7 @@ class FFT(LocalForecastingModel):
 
     def _null_trend(self, x) -> Callable:
         """Helper function, used to make FFT model pickable."""
-        return 0
+        pass
 
     def fit(self, series: TimeSeries, verbose: bool | None = None):
         series = fill_missing_values(series)

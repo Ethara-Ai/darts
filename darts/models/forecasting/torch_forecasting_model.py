@@ -106,7 +106,7 @@ def _get_checkpoint_folder(work_dir, model_name):
 
 
 def _get_logs_folder(work_dir, model_name):
-    return os.path.join(work_dir, model_name)
+    pass
 
 
 def _get_runs_folder(work_dir, model_name):
@@ -386,66 +386,28 @@ class TorchForecastingModel(GlobalForecastingModel, ABC):
         """validate that parameters used at model creation are part of the model cls __init__,
         its parents __init__ methods, or :class:`PLForecastingModule`
         """
-        # initiate with PLForecastingModule params that isn't part of the base class
-        valid_kwargs = set(
-            inspect.signature(PLForecastingModule.__init__).parameters.keys()
-        )
-        # add params from the full list of base classes
-        for base in inspect.getmro(cls):
-            if base is object:
-                break
-            sig = inspect.signature(base.__init__)
-            valid_kwargs.update(sig.parameters.keys())
-        # Remove 'self','args,'kwargs' from consideration
-        for generic_arg in ["self", "args", "kwargs"]:
-            valid_kwargs.discard(generic_arg)
-
-        invalid_kwargs = [kwarg for kwarg in kwargs if kwarg not in valid_kwargs]
-
-        raise_if(
-            len(invalid_kwargs) > 0,
-            f"Invalid model creation parameters. Model `{cls.__name__}` has no args/kwargs `{invalid_kwargs}`",
-            logger=logger,
-        )
+        pass
 
     @classmethod
     def _extract_torch_model_params(cls, **kwargs):
         """extract params from model creation to set up TorchForecastingModels"""
-        cls._validate_model_params(**kwargs)
-        get_params = list(
-            inspect.signature(TorchForecastingModel.__init__).parameters.keys()
-        )
-        get_params.remove("self")
-        return {kwarg: kwargs.get(kwarg) for kwarg in get_params if kwarg in kwargs}
+        pass
 
     @staticmethod
     def _extract_pl_module_params(**kwargs):
         """Extract params from model creation to set up PLForecastingModule (the actual torch.nn.Module)"""
-        get_params = list(
-            inspect.signature(PLForecastingModule.__init__).parameters.keys()
-        )
-        get_params.remove("self")
-        return {kwarg: kwargs.get(kwarg) for kwarg in get_params if kwarg in kwargs}
+        pass
 
     def _create_save_dirs(self):
         """Create work dir and model dir"""
-        if not os.path.exists(self.work_dir):
-            os.mkdir(self.work_dir)
-        if not os.path.exists(_get_runs_folder(self.work_dir, self.model_name)):
-            os.mkdir(_get_runs_folder(self.work_dir, self.model_name))
+        pass
 
     def _remove_save_dirs(self):
-        shutil.rmtree(
-            _get_runs_folder(self.work_dir, self.model_name), ignore_errors=True
-        )
+        pass
 
     def reset_model(self):
         """Resets the model object and removes all stored data - model, checkpoints, loggers and training history."""
-        self._remove_save_dirs()
-        self._create_save_dirs()
-
-        self.model = None
-        self.train_sample = None
+        pass
 
     def _init_model(self, trainer: pl.Trainer | None = None) -> PLForecastingModule:
         """Initializes model and trainer based on examples of input/output tensors (to get the sizes right):"""
@@ -783,29 +745,7 @@ class TorchForecastingModel(GlobalForecastingModel, ABC):
         enable_finetuning: bool | dict[str, list[str]] | None,
     ) -> None:
         """Verify the `enable_finetuning` input."""
-        if enable_finetuning is None or isinstance(enable_finetuning, bool):
-            return
-
-        # dict
-        keys = list(enable_finetuning.keys())
-        if len(keys) != 1 or keys[0] not in ["freeze", "unfreeze"]:
-            raise_log(
-                ValueError(
-                    "If `enable_finetuning` is a dict, it must contain exactly one key: 'freeze' or 'unfreeze'."
-                ),
-                logger,
-            )
-
-        patterns = enable_finetuning[keys[0]]
-        if not isinstance(patterns, list) or not all(
-            isinstance(p, str) for p in patterns
-        ):
-            raise_log(
-                ValueError(
-                    "The value of the `enable_finetuning` dict must be a list of strings (patterns)."
-                ),
-                logger,
-            )
+        pass
 
     def _verify_dtypes(
         self,
@@ -890,47 +830,7 @@ class TorchForecastingModel(GlobalForecastingModel, ABC):
             ``input_sample``, ``input_name``). For more information, read the `official documentation
             <https://pytorch.org/docs/master/onnx.html#torch.onnx.export>`__.
         """
-        # TODO: LSTM model should be exported with a batch size of 1
-        # TODO: predictions with TFT and TCN models is incorrect, might be caused by helper function to process inputs
-        if not self._fit_called:
-            raise_log(
-                ValueError("`fit()` needs to be called before `to_onnx()`."), logger
-            )
-
-        if path is None:
-            path = self._default_save_path() + ".onnx"
-
-        # last dimension in train_sample_shape is the expected target
-        def _randomize(shape) -> torch.Tensor | None:
-            return torch.rand((1,) + shape, dtype=self.model.dtype) if shape else None
-
-        # type warning if we do not create the mocked `mock_batch` explicitly
-        train_sample_shape = self.model.train_sample_shape
-        mock_batch: TorchBatch = (
-            _randomize(train_sample_shape[0]),
-            _randomize(train_sample_shape[1]),
-            _randomize(train_sample_shape[2]),
-            _randomize(train_sample_shape[3]),
-            _randomize(train_sample_shape[4]),
-        )
-        input_sample = self.model._process_input_batch(mock_batch)
-
-        # torch models necessarily use historic target values as features in current implementation
-        input_names = ["x_past"]
-        if self.uses_future_covariates:
-            input_names.append("x_future")
-        if self.uses_static_covariates:
-            input_names.append("x_static")
-
-        # TODO: `dynamo=True` should be the way to go since PyTorch 2.9; we have to wait until RNN module onnx exports
-        #  are  fixed
-        self.model.to_onnx(
-            file_path=path,
-            input_sample=(input_sample,),
-            input_names=input_names,
-            dynamo=False,
-            **kwargs,
-        )
+        pass
 
     @random_method
     def fit(
@@ -1618,34 +1518,7 @@ class TorchForecastingModel(GlobalForecastingModel, ABC):
         lr_finder
             `_LRFinder` object of Lightning containing the results of the LR sweep.
         """
-        _, params = self._setup_for_fit_from_dataset(
-            series=series,
-            past_covariates=past_covariates,
-            future_covariates=future_covariates,
-            sample_weight=sample_weight,
-            val_series=val_series,
-            val_past_covariates=val_past_covariates,
-            val_future_covariates=val_future_covariates,
-            val_sample_weight=val_sample_weight,
-            trainer=trainer,
-            verbose=verbose,
-            epochs=epochs,
-            max_samples_per_ts=max_samples_per_ts,
-            dataloader_kwargs=dataloader_kwargs,
-        )
-        trainer, model, train_loader, val_loader, _ = self._setup_for_train(*params)
-        return Tuner(trainer).lr_find(
-            model,
-            train_dataloaders=train_loader,
-            val_dataloaders=val_loader,
-            method="fit",
-            min_lr=min_lr,
-            max_lr=max_lr,
-            num_training=num_training,
-            mode=mode,
-            early_stop_threshold=early_stop_threshold,
-            update_attr=False,
-        )
+        pass
 
     @random_method
     def predict(
@@ -2016,29 +1889,14 @@ class TorchForecastingModel(GlobalForecastingModel, ABC):
 
     @property
     def _target_window_lengths(self) -> tuple[int, int]:
-        return (
-            self.input_chunk_length,
-            self.output_chunk_length + self.output_chunk_shift,
-        )
+        pass
 
     @staticmethod
     def _batch_collate_fn(batch: list[tuple]) -> tuple:
         """
         Returns a batch Tuple from a list of samples
         """
-        aggregated = []
-        first_sample = batch[0]
-        for i in range(len(first_sample)):
-            elem = first_sample[i]
-            if isinstance(elem, np.ndarray):
-                aggregated.append(
-                    torch.from_numpy(np.stack([sample[i] for sample in batch], axis=0))
-                )
-            elif elem is None:
-                aggregated.append(None)
-            else:
-                aggregated.append([sample[i] for sample in batch])
-        return tuple(aggregated)
+        pass
 
     def _clean(self) -> Self:
         """Returns a cleaned model, keeping only the necessary attributes for prediction."""
@@ -2370,104 +2228,7 @@ class TorchForecastingModel(GlobalForecastingModel, ABC):
             For more information, read the `official documentation <https://pytorch.org/docs/stable/generated/
             torch.load.html>`__.
         """
-        raise_if(
-            "weights_only" in kwargs.keys() and kwargs["weights_only"],
-            "Passing `weights_only=True` to `torch.load` will disrupt this"
-            " method sanity checks.",
-            logger,
-        )
-
-        raise_if(
-            skip_checks and load_encoders,
-            "`skip-checks` and `load_encoders` are mutually exclusive parameters and cannot be both "
-            "set to `True`.",
-            logger,
-        )
-
-        # use the name of the model being loaded with the saved weights
-        if model_name is None:
-            model_name = self.model_name
-
-        if work_dir is None:
-            work_dir = os.path.join(os.getcwd(), DEFAULT_DARTS_FOLDER)
-
-        # load PyTorch LightningModule from checkpoint
-        # if file_name is None, find the path of the best or most recent checkpoint in savepath
-        if file_name is None:
-            file_name = _get_checkpoint_fname(work_dir, model_name, best=best)
-
-        # checkpoints generated by PL, prefix is defined in TorchForecastingModel __init__()
-        if file_name[:5] == "last-" or file_name[:5] == "best-":
-            checkpoint_dir = _get_checkpoint_folder(work_dir, model_name)
-            tfm_save_file_dir = _get_runs_folder(work_dir, model_name)
-            tfm_save_file_name = INIT_MODEL_NAME
-        # manual save
-        else:
-            checkpoint_dir = ""
-            tfm_save_file_dir = checkpoint_dir
-            # remove the .ckpt added in TorchForecastingModel.save()
-            tfm_save_file_name = file_name[:-5]
-
-        ckpt_path = os.path.join(checkpoint_dir, file_name)
-        ckpt = torch.load(ckpt_path, weights_only=False, **kwargs)
-
-        # indicate to the user than checkpoints generated with darts <= 0.23.1 are not supported
-        raise_if_not(
-            "train_sample_shape" in ckpt.keys(),
-            "The provided checkpoint was generated with darts release <= 0.23.1"
-            " and it is missing the 'train_sample_shape' key. This value must"
-            " be computed from the `model.train_sample` attribute and manually"
-            " added to the checkpoint prior to loading.",
-            logger,
-        )
-
-        # pl_forecasting module saves the train_sample shape, must recreate one
-        np_dtype = TORCH_NP_DTYPES[ckpt["model_dtype"]]
-        mock_train_sample = [
-            np.zeros(sample_shape, dtype=np_dtype) if sample_shape else None
-            for sample_shape in ckpt["train_sample_shape"]
-        ]
-        self.train_sample = tuple(mock_train_sample)
-
-        if not skip_checks:
-            # path to the tfm checkpoint (darts model, .pt extension)
-            tfm_save_file_path = os.path.join(tfm_save_file_dir, tfm_save_file_name)
-            if not os.path.exists(tfm_save_file_path):
-                raise_log(
-                    FileNotFoundError(
-                        f"Could not find {tfm_save_file_path}, necessary to load the encoders "
-                        f"and run sanity checks on the model parameters."
-                    ),
-                    logger,
-                )
-
-            # updating model attributes before self._init_model() which create new tfm ckpt
-            with open(tfm_save_file_path, "rb") as tfm_save_file:
-                tfm_save: TorchForecastingModel = torch.load(
-                    tfm_save_file,
-                    weights_only=False,
-                    map_location=kwargs.get("map_location", None),
-                )
-
-            # encoders are necessary for direct inference
-            self.encoders, self.add_encoders = self._load_encoders(
-                tfm_save, load_encoders
-            )
-
-            # meaningful error message if parameters are incompatible with the ckpt weights
-            self._check_ckpt_parameters(tfm_save)
-
-        # instantiate the model without having to call `fit_from_dataset`
-        self.model = self._init_model()
-        # cast model precision to correct type
-        self.model.to_dtype(ckpt["model_dtype"])
-        # load only the weights from the state dict
-        self.model.load_state_dict(ckpt["state_dict"], strict=strict)
-        # update the fit_called attribute to allow for direct inference
-        self._fit_called = True
-        # based on the shape of train_sample, figure out which covariates are used by the model
-        # (usually set in the Darts model prior to fitting it)
-        self._update_covariates_use()
+        pass
 
     def load_weights(
         self, path: str, load_encoders: bool = True, skip_checks: bool = False, **kwargs
@@ -2496,99 +2257,59 @@ class TorchForecastingModel(GlobalForecastingModel, ABC):
             torch.load.html>`__.
 
         """
-        path_ptl_ckpt = path + ".ckpt"
-        raise_if_not(
-            os.path.exists(path_ptl_ckpt),
-            f"Could not find PyTorch LightningModule checkpoint {path_ptl_ckpt}.",
-            logger,
-        )
-
-        self.load_weights_from_checkpoint(
-            file_name=path_ptl_ckpt,
-            load_encoders=load_encoders,
-            skip_checks=skip_checks,
-            **kwargs,
-        )
+        pass
 
     def to_cpu(self):
         """Updates the PyTorch Lightning Trainer parameters to move the model to CPU the next time :func:`fit()` or
         :func:`predict()` is called.
         """
-        self.trainer_params["accelerator"] = "cpu"
-        self.trainer_params = {
-            k: v
-            for k, v in self.trainer_params.items()
-            if k not in ["devices", "auto_select_gpus"]
-        }
+        pass
 
     @property
     def model_created(self) -> bool:
-        return self.model is not None
+        pass
 
     @property
     def epochs_trained(self) -> int:
-        return self.model.epochs_trained if self.model_created else 0
+        pass
 
     @property
     def likelihood(self) -> TorchLikelihood | None:
-        return (
-            self.model.likelihood
-            if self.model_created
-            else self.pl_module_params.get("likelihood", None)
-        )
+        pass
 
     @property
     def input_chunk_length(self) -> int:
-        return (
-            self.model.input_chunk_length
-            if self.model_created
-            else self.pl_module_params["input_chunk_length"]
-        )
+        pass
 
     @property
     def output_chunk_length(self) -> int:
-        return (
-            self.model.output_chunk_length
-            if self.model_created
-            else self.pl_module_params["output_chunk_length"]
-        )
+        pass
 
     @property
     def output_chunk_shift(self) -> int:
-        return (
-            self.model.output_chunk_shift
-            if self.model_created
-            else self.pl_module_params["output_chunk_shift"]
-        )
+        pass
 
     @property
     def supports_multivariate(self) -> bool:
-        return True
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
-        return (
-            self.model.supports_probabilistic_prediction
-            if self.model_created
-            else True  # all torch models can be probabilistic (via Dropout)
-        )
+        pass
 
     @property
     def _supports_val_series(self) -> bool:
-        return True
+        pass
 
     @property
     def min_train_samples(self) -> int:
         # dataset requires at least one sample
-        return 1
+        pass
 
     @property
     def _requires_training(self) -> bool:
         """Whether the model should be trained when calling a `fit*` method."""
-        # no training if fine-tuning is explicitly disabled
-        if self.enable_finetuning is False:
-            return False
-        return True
+        pass
 
     def _check_optimizable_historical_forecasts(
         self,
@@ -2650,168 +2371,20 @@ class TorchForecastingModel(GlobalForecastingModel, ABC):
     def _model_encoder_settings(
         self,
     ) -> tuple[int, int, bool, bool, list[int] | None, list[int] | None]:
-        return (
-            self.input_chunk_length,
-            self.output_chunk_length + self.output_chunk_shift,
-            self.supports_past_covariates,
-            self.supports_future_covariates,
-            None,
-            None,
-        )
+        pass
 
     def _load_encoders(
         self, tfm_save: "TorchForecastingModel", load_encoders: bool
     ) -> tuple[SequentialEncoder, dict]:
         """Return the encoders from a model save with several sanity checks."""
-        if self.add_encoders is None:
-            same_encoders = True
-            same_transformer = True
-        elif tfm_save.add_encoders is None:
-            same_encoders = False
-            same_transformer = False
-        else:
-            # transformers are equal if they are instances of the same class
-            self_transformer = self.add_encoders.get("transformer", None)
-            tfm_transformer = tfm_save.add_encoders.get("transformer", None)
-            same_transformer = type(self_transformer) is type(tfm_transformer)
-
-            # encoders are equal if they have the same entries (transformer excluded)
-            self_encoders = {
-                k: v for k, v in self.add_encoders.items() if k != "transformer"
-            }
-            tfm_encoders = {
-                k: v for k, v in tfm_save.add_encoders.items() if k != "transformer"
-            }
-            same_encoders = self_encoders == tfm_encoders
-
-        if load_encoders:
-            # avoid silently overwriting new encoders
-            raise_if_not(
-                same_transformer,
-                f"Transformers defined in the loaded encoders and the new model must have the same type, received "
-                f"({None if tfm_save.add_encoders is None else type(tfm_save.add_encoders.get('transformer', None))}) "
-                f"and "
-                f"({None if self.add_encoders is None else type(self.add_encoders.get('transformer', None))}).",
-                logger,
-            )
-            raise_if_not(
-                same_encoders,
-                f"Encoders loaded from the checkpoint ({tfm_save.add_encoders}) "
-                f"are different from the encoders defined in the new model "
-                f"({self.add_encoders}).",
-                logger,
-            )
-
-            new_add_encoders: dict = copy.deepcopy(tfm_save.add_encoders)
-            new_encoders: SequentialEncoder = copy.deepcopy(tfm_save.encoders)
-        else:
-            raise_if(
-                len(tfm_save.add_encoders) > 0 and self.add_encoders is None,
-                f"Model was created without encoders and encoders were not loaded, but the weights were trained "
-                f"using encoders({tfm_save.add_encoders}). Either set `load_encoders` to `True` or add a matching "
-                f"`add_encoders` dict at model creation.",
-                logger,
-            )
-
-            new_add_encoders: dict = self.add_encoders
-            new_encoders: SequentialEncoder = self.initialize_encoders()
-
-            # compare the dimensions of the new and ckpt encoders
-            if tfm_save.encoders is not None:
-                # extract output dimensions of checkpoint encoders
-                (
-                    ckpt_past_enc_n_comp,
-                    ckpt_future_enc_n_comp,
-                ) = tfm_save.encoders.encoding_n_components
-                # extract output dimensions of new encoders
-                (
-                    new_past_enc_n_comp,
-                    new_future_enc_n_comp,
-                ) = new_encoders.encoding_n_components
-
-                raise_if(
-                    new_past_enc_n_comp != ckpt_past_enc_n_comp
-                    or new_future_enc_n_comp != ckpt_future_enc_n_comp,
-                    f"Number of components mismatch between model's and checkpoint's encoders:\n"
-                    f"- past covs: new {new_past_enc_n_comp}, checkpoint {ckpt_past_enc_n_comp}\n"
-                    f"- future covs: new {new_future_enc_n_comp}, checkpoint {ckpt_future_enc_n_comp}",
-                    logger,
-                )
-
-                # display warning, an exception will be raised if `fit()`` is not called before `predict()`
-                if not new_encoders.fit_called and new_encoders.requires_fit:
-                    logger.info(
-                        "Model's weights were loaded without the encoders and at least one of "
-                        "them needs to be fitted: please call `fit()` before calling `predict()`."
-                    )
-
-        return new_encoders, new_add_encoders
+        pass
 
     def _check_ckpt_parameters(self, tfm_save):
         """
         Check that the positional parameters used to instantiate the new model loading the weights match those
         of the saved model, to return meaningful messages in case of discrepancies.
         """
-        # parameters unrelated to the weights shape
-        skipped_params = list(
-            inspect.signature(TorchForecastingModel.__init__).parameters.keys()
-        ) + [
-            "loss_fn",
-            "torch_metrics",
-            "optimizer_cls",
-            "optimizer_kwargs",
-            "lr_scheduler_cls",
-            "lr_scheduler_kwargs",
-            "output_chunk_shift",
-        ]
-        # model_params can be missing some kwargs
-        params_to_check = set(tfm_save.model_params.keys()).union(
-            self.model_params.keys()
-        ) - set(skipped_params)
-
-        incorrect_params = []
-        missing_params = []
-        for param_key in params_to_check:
-            # param was not used at loading model creation
-            if param_key not in self.model_params.keys():
-                missing_params.append((param_key, tfm_save.model_params[param_key]))
-            # new param was used at loading model creation
-            elif param_key not in tfm_save.model_params.keys():
-                incorrect_params.append((
-                    param_key,
-                    None,
-                    self.model_params[param_key],
-                ))
-            # param was different at loading model creation
-            elif self.model_params[param_key] != tfm_save.model_params[param_key]:
-                # NOTE: for TFTModel, default is None but converted to `QuantileRegression()`
-                incorrect_params.append((
-                    param_key,
-                    tfm_save.model_params[param_key],
-                    self.model_params[param_key],
-                ))
-
-        # at least one discrepancy was detected
-        if len(missing_params) + len(incorrect_params) > 0:
-            msg = [
-                "The values of the hyper-parameters in the model and loaded checkpoint should be identical."
-            ]
-
-            # warning messages formatted to facilitate copy-pasting
-            if len(missing_params) > 0:
-                msg += ["missing :"]
-                msg += [
-                    f"   - {param}={exp_val}" for (param, exp_val) in missing_params
-                ]
-
-            if len(incorrect_params) > 0:
-                msg += ["incorrect :"]
-                msg += [
-                    f"   - found {param}={cur_val}, should be {param}={exp_val}"
-                    for (param, exp_val, cur_val) in incorrect_params
-                ]
-
-            raise_log(ValueError("\n".join(msg)), logger)
+        pass
 
     def __getstate__(self):
         # do not pickle the PyTorch LightningModule, and Trainer
@@ -2843,11 +2416,11 @@ Below we define the 5 torch model types:
 class PastCovariatesTorchModel(TorchForecastingModel, ABC):
     @property
     def supports_past_covariates(self) -> bool:
-        return True
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return False
+        pass
 
     @property
     def extreme_lags(
@@ -2861,25 +2434,17 @@ class PastCovariatesTorchModel(TorchForecastingModel, ABC):
         int | None,
         int,
     ]:
-        return (
-            -self.input_chunk_length,
-            self.output_chunk_length - 1 + self.output_chunk_shift,
-            -self.input_chunk_length,
-            -1,
-            None,
-            None,
-            self.output_chunk_shift,
-        )
+        pass
 
 
 class FutureCovariatesTorchModel(TorchForecastingModel, ABC):
     @property
     def supports_past_covariates(self) -> bool:
-        return False
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return True
+        pass
 
     @property
     def extreme_lags(
@@ -2893,25 +2458,17 @@ class FutureCovariatesTorchModel(TorchForecastingModel, ABC):
         int | None,
         int,
     ]:
-        return (
-            -self.input_chunk_length,
-            self.output_chunk_length - 1 + self.output_chunk_shift,
-            None,
-            None,
-            self.output_chunk_shift,
-            self.output_chunk_length - 1 + self.output_chunk_shift,
-            self.output_chunk_shift,
-        )
+        pass
 
 
 class DualCovariatesTorchModel(TorchForecastingModel, ABC):
     @property
     def supports_past_covariates(self) -> bool:
-        return False
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return True
+        pass
 
     @property
     def extreme_lags(
@@ -2925,25 +2482,17 @@ class DualCovariatesTorchModel(TorchForecastingModel, ABC):
         int | None,
         int,
     ]:
-        return (
-            -self.input_chunk_length,
-            self.output_chunk_length - 1 + self.output_chunk_shift,
-            None,
-            None,
-            -self.input_chunk_length,
-            self.output_chunk_length - 1 + self.output_chunk_shift,
-            self.output_chunk_shift,
-        )
+        pass
 
 
 class MixedCovariatesTorchModel(TorchForecastingModel, ABC):
     @property
     def supports_past_covariates(self) -> bool:
-        return True
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return True
+        pass
 
     @property
     def extreme_lags(
@@ -2957,25 +2506,17 @@ class MixedCovariatesTorchModel(TorchForecastingModel, ABC):
         int | None,
         int,
     ]:
-        return (
-            -self.input_chunk_length,
-            self.output_chunk_length - 1 + self.output_chunk_shift,
-            -self.input_chunk_length,
-            -1,
-            -self.input_chunk_length,
-            self.output_chunk_length - 1 + self.output_chunk_shift,
-            self.output_chunk_shift,
-        )
+        pass
 
 
 class SplitCovariatesTorchModel(TorchForecastingModel, ABC):
     @property
     def supports_past_covariates(self) -> bool:
-        return True
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return True
+        pass
 
     @property
     def extreme_lags(
@@ -2989,12 +2530,4 @@ class SplitCovariatesTorchModel(TorchForecastingModel, ABC):
         int | None,
         int,
     ]:
-        return (
-            -self.input_chunk_length,
-            self.output_chunk_length - 1 + self.output_chunk_shift,
-            -self.input_chunk_length,
-            -1,
-            self.output_chunk_shift,
-            self.output_chunk_length - 1 + self.output_chunk_shift,
-            self.output_chunk_shift,
-        )
+        pass

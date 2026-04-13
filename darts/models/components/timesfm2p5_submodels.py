@@ -222,23 +222,7 @@ def _torch_dot_product_attention(query, key, value, mask=None):
     Performs the exact same (unscaled) attention as the above function,
     but using the fast and fused F.scaled_dot_product_attention kernel.
     """
-
-    # 1. Permute inputs from (B, L, H, D) to the expected (B, H, L, D)
-    query = query.permute(0, 2, 1, 3)
-    key = key.permute(0, 2, 1, 3)
-    value = value.permute(0, 2, 1, 3)
-
-    # 2. Call the fused attention kernel
-    #    - Pass the mask to `attn_mask`.
-    #    - Set `scale=1.0` to disable the default 1/sqrt(d_k) scaling.
-    output = F.scaled_dot_product_attention(
-        query, key, value, attn_mask=mask, scale=1.0
-    )
-
-    # 3. Permute the output back to the original (B, L, H, D) layout
-    output = output.permute(0, 2, 1, 3)
-
-    return output
+    pass
 
 
 class _PerDimScale(nn.Module):

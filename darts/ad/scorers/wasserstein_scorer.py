@@ -147,4 +147,4 @@ class WassersteinScorer(WindowedAnomalyScorer):
 
     def _model_score_method(self, model, data: np.ndarray) -> np.ndarray:
         """Wrapper around model inference method"""
-        return [wasserstein_distance(model, window_samples) for window_samples in data]
+        pass

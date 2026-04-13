@@ -36,9 +36,4 @@ class LaplaceNLLScorer(NLLScorer):
         self, vals: np.ndarray, pred_vals: np.ndarray
     ) -> np.ndarray:
         # ML estimate for the Laplace loc
-        loc = np.median(pred_vals, axis=1)
-        # ML estimate for the Laplace scale
-        # see: https://github.com/scipy/scipy/blob/de80faf9d3480b9dbb9b888568b64499e0e70c19/scipy
-        # /stats/_continuous_distns.py#L4846
-        scale = np.sum(np.abs(pred_vals.T - loc), axis=0).T / pred_vals.shape[1]
-        return -laplace.logpdf(vals, loc=loc, scale=scale)
+        pass

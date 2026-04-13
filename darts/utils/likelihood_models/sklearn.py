@@ -692,35 +692,4 @@ def _get_likelihood(
     quantiles
         Optionally, a list of quantiles. Only effective for `likelihood='quantile'`.
     """
-    if likelihood is None:
-        return None
-
-    # Convert LikelihoodType to string
-    available_likelihoods = [
-        likelihood.value if isinstance(likelihood, LikelihoodType) else likelihood
-        for likelihood in available_likelihoods
-    ]
-
-    if likelihood not in available_likelihoods:
-        raise_log(
-            ValueError(
-                f"Invalid `likelihood='{likelihood}'`. Must be one of {available_likelihoods}"
-            ),
-            logger=logger,
-        )
-
-    if likelihood == LikelihoodType.Gaussian.value:
-        return GaussianLikelihood(n_outputs=n_outputs)
-    elif likelihood == LikelihoodType.Poisson.value:
-        return PoissonLikelihood(n_outputs=n_outputs)
-    elif likelihood == LikelihoodType.Quantile.value:
-        return QuantileRegression(n_outputs=n_outputs, quantiles=quantiles)
-    elif likelihood == LikelihoodType.MultiQuantile.value:
-        return MultiQuantileRegression(n_outputs=n_outputs, quantiles=quantiles)
-    elif likelihood == LikelihoodType.ClassProbability.value:
-        return ClassProbabilityLikelihood(n_outputs=n_outputs)
-    else:
-        raise_log(
-            ValueError("Unknown `likelihood='{likelihood}'`."),
-            logger=logger,
-        )
+    pass

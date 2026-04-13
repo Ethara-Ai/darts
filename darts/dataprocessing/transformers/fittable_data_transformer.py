@@ -164,7 +164,7 @@ class FittableDataTransformer(BaseDataTransformer):
     @component_masking
     def _ts_fit(cls, *args, **kwargs):
         """Applies component masking to `ts_fit`."""
-        return cls.ts_fit(*args, **kwargs)
+        pass
 
     @staticmethod
     @abstractmethod

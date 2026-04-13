@@ -49,30 +49,7 @@ def io_processor(forward):
     - Reversible Instance Normalization: normalizes batch input target features, and inverse transform the forward
       output back to the original scale. Activated with `use_reversible_instance_norm=True` at model creation.
     """
-
-    @wraps(forward)
-    def forward_wrapper(self, x_in: PLModuleInput, *args, **kwargs):
-        if not self.use_reversible_instance_norm:
-            return forward(self, x_in, *args, **kwargs)
-
-        # `x_in` is input batch tuple which by definition has the past features in the first element
-        # starting with the first n target features; clone it to prevent target re-normalization
-        past_features = x_in[0].clone()
-        # apply reversible instance normalization
-        past_features[:, :, : self.n_targets] = self.rin(
-            past_features[:, :, : self.n_targets]
-        )
-        # run the forward pass
-        out = forward(self, *((past_features, *x_in[1:]), *args), **kwargs)
-        # inverse transform target output back to original scale
-        if isinstance(out, tuple):
-            # RNNModel return tuple with hidden state
-            return self.rin.inverse(out[0]), *out[1:]
-        else:
-            # all other models return only the prediction
-            return self.rin.inverse(out)
-
-    return forward_wrapper
+    pass
 
 
 class PLForecastingModule(pl.LightningModule, ABC):
@@ -228,7 +205,7 @@ class PLForecastingModule(pl.LightningModule, ABC):
         """
         Returns the index of the first predicted within the output of self.model.
         """
-        return 0
+        pass
 
     @abstractmethod
     def forward(self, x_in: PLModuleInput, *args, **kwargs) -> Any:
@@ -253,23 +230,13 @@ class PLForecastingModule(pl.LightningModule, ABC):
         self, train_batch: TorchTrainingBatch, batch_idx: int
     ) -> torch.Tensor:
         """performs the training step"""
-        return self._train_val_step(
-            batch=train_batch,
-            name="train",
-            criterion=self.train_criterion,
-            metrics=self.train_metrics,
-        )
+        pass
 
     def validation_step(
         self, val_batch: TorchTrainingBatch, batch_idx: int
     ) -> torch.Tensor:
         """performs the validation step"""
-        return self._train_val_step(
-            batch=val_batch,
-            name="val",
-            criterion=self.val_criterion,
-            metrics=self.val_metrics,
-        )
+        pass
 
     def _train_val_step(
         self,
@@ -279,58 +246,25 @@ class PLForecastingModule(pl.LightningModule, ABC):
         metrics,
     ) -> torch.Tensor:
         """performs a training or validation step"""
-        (
-            past_target,
-            past_covariates,
-            historic_future_covariates,
-            future_covariates,
-            static_covariates,
-            sample_weight,
-            future_target,
-        ) = batch
-
-        output = self._produce_train_output(
-            (
-                past_target,
-                past_covariates,
-                historic_future_covariates,
-                future_covariates,
-                static_covariates,
-            ),
-        )
-        loss = self._compute_loss(output, future_target, criterion, sample_weight)
-        self.log(
-            f"{name}_loss",
-            loss,
-            batch_size=past_target.shape[0],
-            prog_bar=True,
-            sync_dist=True,
-        )
-        self._update_metrics(output, future_target, metrics)
-        return loss
+        pass
 
     def on_fit_end(self) -> None:
         # revert the loss function reduction change when sample weights were used
-        if self.train_criterion_reduction is not None:
-            self.train_criterion.reduction = self.train_criterion_reduction
-            self.train_criterion_reduction = None
-        if self.val_criterion_reduction is not None:
-            self.val_criterion.reduction = self.val_criterion_reduction
-            self.val_criterion_reduction = None
+        pass
 
     def on_train_epoch_end(self):
-        self._compute_metrics(self.train_metrics)
+        pass
 
     def on_validation_epoch_end(self):
-        self._compute_metrics(self.val_metrics)
+        pass
 
     def on_predict_start(self) -> None:
         # optionally, activate monte carlo dropout for prediction
-        self.set_mc_dropout(active=self.pred_mc_dropout)
+        pass
 
     def on_predict_end(self) -> None:
         # deactivate, monte carlo dropout for any downstream task
-        self.set_mc_dropout(active=False)
+        pass
 
     def predict_step(
         self,
@@ -353,67 +287,7 @@ class PLForecastingModule(pl.LightningModule, ABC):
         dataloader_idx
             the dataloader index
         """
-        # batch has elements (past target, past cov, future past cov, historic future cov, future cov,
-        # static cov, target series schema, pred start time)
-        input_data_tuple, batch_series_schemas, batch_pred_starts = (
-            batch[:-2],
-            batch[-2],
-            batch[-1],
-        )
-
-        # number of individual series to be predicted in current batch
-        num_series = input_data_tuple[0].shape[0]
-
-        # number of times the input tensor should be tiled to produce predictions for multiple samples
-        # this variable is larger than 1 only if the batch_size is at least twice as large as the number
-        # of individual time series being predicted in current batch (`num_series`)
-        batch_sample_size = min(
-            max(self.pred_batch_size // num_series, 1), self.pred_num_samples
-        )
-
-        # counts number of produced prediction samples for every series to be predicted in current batch
-        sample_count = 0
-
-        # repeat prediction procedure for every needed sample
-        batch_predictions = []
-        while sample_count < self.pred_num_samples:
-            # make sure we don't produce too many samples
-            if sample_count + batch_sample_size > self.pred_num_samples:
-                batch_sample_size = self.pred_num_samples - sample_count
-
-            # stack multiple copies of the tensors to produce probabilistic forecasts
-            input_data_tuple_samples = self._sample_tiling(
-                input_data_tuple, batch_sample_size
-            )
-
-            # get predictions for 1 whole batch (can include predictions of multiple series
-            # and for multiple samples if a probabilistic forecast is produced)
-            batch_prediction = self._get_batch_prediction(
-                self.pred_n, input_data_tuple_samples, self.pred_roll_size
-            )
-
-            # reshape from 3d tensor (num_series x batch_sample_size, ...)
-            # into 4d tensor (batch_sample_size, num_series, ...), where dim 0 represents the samples
-            out_shape = batch_prediction.shape
-            batch_prediction = batch_prediction.reshape(
-                (
-                    batch_sample_size,
-                    num_series,
-                )
-                + out_shape[1:]
-            )
-
-            # save all predictions and update the `sample_count` variable
-            batch_predictions.append(batch_prediction)
-            sample_count += batch_sample_size
-
-        # concatenate the batch of samples, to form self.pred_num_samples samples
-        batch_predictions = torch.cat(batch_predictions, dim=0)
-        return (
-            batch_predictions,
-            batch_series_schemas,
-            batch_pred_starts,
-        )
+        pass
 
     def set_predict_parameters(
         self,
@@ -434,99 +308,17 @@ class PLForecastingModule(pl.LightningModule, ABC):
 
     def _compute_loss(self, output, target, criterion, sample_weight):
         # output is of shape (batch_size, n_timesteps, n_components, n_params)
-        if self.likelihood:
-            loss = self.likelihood.compute_loss(output, target, sample_weight)
-        else:
-            # If there's no likelihood, nr_params=1, and we need to squeeze out the
-            # last dimension of model output, for properly computing the loss.
-            loss = criterion(output.squeeze(dim=-1), target)
-            if sample_weight is not None:
-                loss = (loss * sample_weight).mean()
-        return loss
+        pass
 
     def _update_metrics(self, output, target, metrics):
-        if not len(metrics):
-            return
-
-        if self.likelihood:
-            pred = self.likelihood.sample(output)
-        else:
-            # If there's no likelihood, nr_params=1, and we need to squeeze out the
-            # last dimension of model output, for properly computing the metric.
-            pred = output.squeeze(dim=-1)
-
-        # torch metrics require 2D targets of shape (batch size * ocl, num targets)
-        target = target.reshape(-1, self.n_targets)
-        pred = pred.reshape(-1, self.n_targets)
-
-        metrics.update(pred, target)
+        pass
 
     def _compute_metrics(self, metrics):
-        if not len(metrics):
-            return
-
-        res = metrics.compute()
-        self.log_dict(
-            res,
-            on_epoch=True,
-            on_step=False,
-            logger=True,
-            prog_bar=True,
-            sync_dist=True,
-        )
-        metrics.reset()
+        pass
 
     def configure_optimizers(self):
         """configures optimizers and learning rate schedulers for model optimization."""
-
-        # A utility function to create optimizer and lr scheduler from desired classes
-        def _create_from_cls_and_kwargs(cls, kws):
-            try:
-                return cls(**kws)
-            except (TypeError, ValueError) as e:
-                raise_log(
-                    ValueError(
-                        "Error when building the optimizer or learning rate scheduler;"
-                        "please check the provided class and arguments"
-                        f"\nclass: {cls}"
-                        f"\narguments (kwargs): {kws}"
-                        f"\nerror:\n{e}"
-                    ),
-                    logger,
-                )
-
-        # Create the optimizer and (optionally) the learning rate scheduler
-        # we have to create copies because we cannot save model.parameters into object state (not serializable)
-        optimizer_kws = {k: v for k, v in self.optimizer_kwargs.items()}
-        optimizer_kws["params"] = self.parameters()
-
-        optimizer = _create_from_cls_and_kwargs(self.optimizer_cls, optimizer_kws)
-
-        if self.lr_scheduler_cls is not None:
-            lr_sched_kws = {k: v for k, v in self.lr_scheduler_kwargs.items()}
-            lr_sched_kws["optimizer"] = optimizer
-
-            # lr scheduler can be configured with lightning; defaults below
-            lr_config_params = {
-                "monitor": "val_loss",
-                "interval": "epoch",
-                "frequency": 1,
-                "strict": True,
-                "name": None,
-            }
-            # update config with user params
-            lr_config_params = {
-                k: (v if k not in lr_sched_kws else lr_sched_kws.pop(k))
-                for k, v in lr_config_params.items()
-            }
-
-            lr_scheduler = _create_from_cls_and_kwargs(
-                self.lr_scheduler_cls, lr_sched_kws
-            )
-
-            return [optimizer], dict({"scheduler": lr_scheduler}, **lr_config_params)
-        else:
-            return optimizer
+        pass
 
     def _produce_train_output(self, input_batch: TorchBatch):
         """Generates train output.
@@ -539,7 +331,7 @@ class PLForecastingModule(pl.LightningModule, ABC):
         input_batch
             ``(past target, past cov, historic future cov, future cov, static cov)``.
         """
-        return self(self._process_input_batch(input_batch))
+        pass
 
     def _process_input_batch(self, input_batch: TorchBatch) -> PLModuleInput:
         """Processes module input batch.
@@ -557,28 +349,7 @@ class PLForecastingModule(pl.LightningModule, ABC):
         tuple
             ``(x_past, x_future, x_static)`` the past, future, and static features.
         """
-        (
-            past_target,
-            past_covariates,
-            historic_future_covariates,
-            future_covariates,
-            static_covariates,
-        ) = input_batch
-        dim_comp = 2
-
-        x_past = torch.cat(
-            [
-                tensor
-                for tensor in [
-                    past_target,
-                    past_covariates,
-                    historic_future_covariates,
-                ]
-                if tensor is not None
-            ],
-            dim=dim_comp,
-        )
-        return x_past, future_covariates, static_covariates
+        pass
 
     def _get_batch_prediction(
         self, n: int, input_batch: tuple[torch.Tensor | None, ...], roll_size: int
@@ -598,210 +369,51 @@ class PLForecastingModule(pl.LightningModule, ABC):
             roll input arrays after every sequence by ``roll_size``. Initially, ``roll_size`` is equivalent to
             ``self.output_chunk_length``
         """
-
-        dim_component = 2
-        (
-            past_target,
-            past_covariates,
-            future_past_covariates,
-            historic_future_covariates,
-            future_covariates,
-            static_covariates,
-        ) = input_batch
-
-        n_targets = past_target.shape[dim_component]
-        n_past_covs = (
-            past_covariates.shape[dim_component] if past_covariates is not None else 0
-        )
-        n_future_covs = (
-            future_covariates.shape[dim_component]
-            if future_covariates is not None
-            else 0
-        )
-
-        input_past, input_future, input_static = self._process_input_batch((
-            past_target,
-            past_covariates,
-            historic_future_covariates,
-            (
-                future_covariates[:, :roll_size, :]
-                if future_covariates is not None
-                else None
-            ),
-            static_covariates,
-        ))
-
-        out = self._produce_predict_output(x=(input_past, input_future, input_static))[
-            :, self.first_prediction_index :, :
-        ]
-
-        batch_prediction = [out[:, :roll_size, :]]
-        prediction_length = roll_size
-
-        # predict at least `output_chunk_length` points, so that we use the most recent target values
-        min_n = n if n >= self.output_chunk_length else self.output_chunk_length
-        while prediction_length < min_n:
-            # we want the last prediction to end exactly at `min_n` into the future.
-            # this means we may have to truncate the previous prediction and step
-            # back the roll size for the last chunk
-            if prediction_length + self.output_chunk_length > min_n:
-                spillover_prediction_length = (
-                    prediction_length + self.output_chunk_length - min_n
-                )
-                roll_size -= spillover_prediction_length
-                prediction_length -= spillover_prediction_length
-                batch_prediction[-1] = batch_prediction[-1][:, :roll_size, :]
-
-            # ==========> PAST INPUT <==========
-            # roll over input series to contain the latest target and covariates
-            input_past = torch.roll(input_past, -roll_size, 1)
-
-            # update target input to include next `roll_size` predictions
-            if self.input_chunk_length >= roll_size:
-                input_past[:, -roll_size:, :n_targets] = out[:, :roll_size, :]
-            else:
-                input_past[:, :, :n_targets] = out[:, -self.input_chunk_length :, :]
-
-            # set left and right boundaries for extracting future elements
-            if self.input_chunk_length >= roll_size:
-                left_past, right_past = prediction_length - roll_size, prediction_length
-            else:
-                left_past, right_past = (
-                    prediction_length - self.input_chunk_length,
-                    prediction_length,
-                )
-
-            # update past covariates to include next `roll_size` future past covariates elements
-            if n_past_covs and self.input_chunk_length >= roll_size:
-                input_past[:, -roll_size:, n_targets : n_targets + n_past_covs] = (
-                    future_past_covariates[:, left_past:right_past, :]
-                )
-            elif n_past_covs:
-                input_past[:, :, n_targets : n_targets + n_past_covs] = (
-                    future_past_covariates[:, left_past:right_past, :]
-                )
-
-            # update historic future covariates to include next `roll_size` future covariates elements
-            if n_future_covs and self.input_chunk_length >= roll_size:
-                input_past[:, -roll_size:, n_targets + n_past_covs :] = (
-                    future_covariates[:, left_past:right_past, :]
-                )
-            elif n_future_covs:
-                input_past[:, :, n_targets + n_past_covs :] = future_covariates[
-                    :, left_past:right_past, :
-                ]
-
-            # ==========> FUTURE INPUT <==========
-            left_future, right_future = (
-                right_past,
-                right_past + self.output_chunk_length,
-            )
-            # update future covariates to include next `roll_size` future covariates elements
-            if n_future_covs:
-                input_future = future_covariates[:, left_future:right_future, :]
-
-            # take only last part of the output sequence where needed
-            out = self._produce_predict_output(
-                x=(input_past, input_future, input_static)
-            )[:, self.first_prediction_index :, :]
-
-            batch_prediction.append(out)
-            prediction_length += self.output_chunk_length
-
-        # bring predictions into desired format and drop unnecessary values
-        batch_prediction = torch.cat(batch_prediction, dim=1)
-        batch_prediction = batch_prediction[:, :n, :]
-        return batch_prediction
+        pass
 
     @staticmethod
     def _sample_tiling(
         input_data_tuple: tuple[torch.Tensor | None, ...], batch_sample_size
     ) -> tuple[torch.Tensor | None, ...]:
-        tiled_input_data = []
-        for tensor in input_data_tuple:
-            if tensor is not None:
-                tiled_input_data.append(tensor.tile((batch_sample_size, 1, 1)))
-            else:
-                tiled_input_data.append(None)
-        return tuple(tiled_input_data)
+        pass
 
     def _get_mc_dropout_modules(self) -> set:
-        def recurse_children(children, acc):
-            for module in children:
-                if isinstance(module, MonteCarloDropout):
-                    acc.add(module)
-                acc = recurse_children(module.children(), acc)
-            return acc
-
-        return recurse_children(self.children(), set())
+        pass
 
     def set_mc_dropout(self, active: bool):
         # optionally, activate dropout in all MonteCarloDropout modules
-        for module in self._get_mc_dropout_modules():
-            module._mc_dropout_enabled = active
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
-        return self.likelihood is not None or len(self._get_mc_dropout_modules()) > 0
+        pass
 
     def _produce_predict_output(self, x: tuple) -> torch.Tensor:
-        if self.likelihood:
-            output = self(x)
-            if self.predict_likelihood_parameters:
-                return self.likelihood.predict_likelihood_parameters(output)
-            else:
-                return self.likelihood.sample(output)
-        else:
-            return self(x).squeeze(dim=-1)
+        pass
 
     def on_save_checkpoint(self, checkpoint: dict[str, Any]) -> None:
         # we must save the dtype for correct parameter precision at loading time
-        checkpoint["model_dtype"] = self.dtype
-        # we must save the shape of the input to be able to instantiate the model without calling fit_from_dataset
-        checkpoint["train_sample_shape"] = self.train_sample_shape
-        # we must save the loss to properly restore it when resuming training
-        checkpoint["loss_fn"] = self.criterion
-        # we must save the metrics to continue logging them when resuming training
-        checkpoint["torch_metrics_train"] = self.train_metrics
-        checkpoint["torch_metrics_val"] = self.val_metrics
+        pass
 
     def on_load_checkpoint(self, checkpoint: dict[str, Any]) -> None:
         # by default our models are initialized as float32. For other dtypes, we need to cast to the correct precision
         # before parameters are loaded by PyTorch-Lightning
-        dtype = checkpoint["model_dtype"]
-        self.to_dtype(dtype)
-
-        # restoring attributes necessary to resume from training properly
-        self.criterion = checkpoint["loss_fn"]
-        self.train_metrics = checkpoint["torch_metrics_train"]
-        self.val_metrics = checkpoint["torch_metrics_val"]
+        pass
 
     def to_dtype(self, dtype):
         """Cast module precision (float32 by default) to another precision."""
-        if dtype == torch.float16:
-            self.half()
-        elif dtype == torch.float32:
-            self.float()
-        elif dtype == torch.float64:
-            self.double()
-        else:
-            raise_if(
-                True,
-                f"Trying to load dtype `{dtype}`. Loading for this type is not implemented yet. Please report this "
-                f"issue on https://github.com/unit8co/darts",
-                logger,
-            )
+        pass
 
     @property
     def epochs_trained(self):
-        return self.current_epoch
+        pass
 
     @property
     def output_chunk_length(self) -> int | None:
         """
         Number of time steps predicted at once by the model.
         """
-        return self._output_chunk_length
+        pass
 
     @staticmethod
     def configure_torch_metrics(

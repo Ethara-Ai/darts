@@ -167,77 +167,7 @@ class TFTExplainer(_ForecastingModelExplainer):
         >>> attn = explain_results.get_attention()
         >>> importances = explain_results.get_feature_importances()
         """
-        if target_components is not None or horizons is not None:
-            logger.warning(
-                "`horizons`, and `target_components` are not supported by `TFTExplainer` and will be ignored."
-            )
-        super().explain(
-            foreground_series, foreground_past_covariates, foreground_future_covariates
-        )
-        (
-            foreground_series,
-            foreground_past_covariates,
-            foreground_future_covariates,
-            _,
-            _,
-            _,
-            _,
-        ) = self._process_foreground(
-            foreground_series,
-            foreground_past_covariates,
-            foreground_future_covariates,
-        )
-        if (
-            get_series_seq_type(foreground_series) is SeriesType.SEQ
-            and len(foreground_series) > self.model.batch_size
-        ):
-            raise_log(
-                ValueError(
-                    f"The number of back- or foreground series to explain ({len(foreground_series)}) "
-                    f"must be smaller than or equal to the model's batch size ({self.model.batch_size})."
-                ),
-                logger=logger,
-            )
-
-        horizons, _ = self._process_horizons_and_targets(None, None)
-        preds = self.model.predict(
-            n=self.n,
-            series=foreground_series,
-            past_covariates=foreground_past_covariates,
-            future_covariates=foreground_future_covariates,
-        )
-        # get the weights and the attention head from the trained model for the prediction
-        # aggregate over attention heads
-        attention_heads = (
-            self.model.model._attn_out_weights.detach().cpu().numpy().sum(axis=-2)
-        )
-        # get the variable importances (pd.DataFrame with rows corresponding to the number of input series)
-        encoder_importance = self._encoder_importance
-        decoder_importance = self._decoder_importance
-        static_covariates_importance = self._static_covariates_importance
-
-        horizon_idx = [h - 1 for h in horizons]
-
-        results = []
-        icl = self.model.input_chunk_length
-        for idx, (series, pred_series) in enumerate(zip(foreground_series, preds)):
-            times = series.time_index[-icl:].union(pred_series.time_index)
-            attention = TimeSeries(
-                values=np.take(attention_heads[idx], horizon_idx, axis=0).T,
-                times=times,
-                components=[f"horizon {str(i)}" for i in horizons],
-            )
-            results.append({
-                "attention": attention,
-                "encoder_importance": encoder_importance.iloc[idx : idx + 1],
-                "decoder_importance": decoder_importance.iloc[idx : idx + 1],
-                "static_covariates_importance": static_covariates_importance.iloc[
-                    idx : idx + 1
-                ],
-            })
-        return TFTExplainabilityResult(
-            explanations=results[0] if len(results) == 1 else results
-        )
+        pass
 
     def plot_variable_selection(
         self,
@@ -271,48 +201,7 @@ class TFTExplainer(_ForecastingModelExplainer):
             The matplotlib figures used for plotting. Returns a single Figure when explaining a single series,
             and a list of Figures when explaining multiple series.
         """
-        encoder_importance = expl_result.get_encoder_importance()
-        decoder_importance = expl_result.get_decoder_importance()
-        static_covariates_importance = expl_result.get_static_covariates_importance()
-        if not isinstance(encoder_importance, list):
-            encoder_importance = [encoder_importance]
-            decoder_importance = [decoder_importance]
-            static_covariates_importance = [static_covariates_importance]
-
-        plotted_figures: list[Figure] = []
-        uses_static_covariates = not static_covariates_importance[0].empty
-        for idx, (enc_imp, dec_imp, stc_imp) in enumerate(
-            zip(encoder_importance, decoder_importance, static_covariates_importance)
-        ):
-            # plot the encoder and decoder weights
-            fig, axes = plt.subplots(
-                nrows=3 if uses_static_covariates else 2, sharex=True, figsize=fig_size
-            )
-            self._plot_cov_selection(
-                enc_imp, title="Encoder variable importance", ax=axes[0]
-            )
-            axes[0].set_xlabel("")
-            self._plot_cov_selection(
-                dec_imp, title="Decoder variable importance", ax=axes[1]
-            )
-            if uses_static_covariates:
-                axes[1].set_xlabel("")
-                self._plot_cov_selection(
-                    stc_imp,
-                    title="Static variable importance",
-                    ax=axes[2],
-                )
-            fig.tight_layout()
-            if show_plot:
-                plt.show()
-            plotted_figures.append(fig)
-
-            if idx + 1 == max_nr_series:
-                break
-
-        if len(plotted_figures) == 1:
-            return plotted_figures[0]
-        return plotted_figures
+        pass
 
     def plot_attention(
         self,
@@ -355,92 +244,7 @@ class TFTExplainer(_ForecastingModelExplainer):
             The matplotlib figures used for plotting. Returns a single Figure when explaining a single series,
             and a list of Figures when explaining multiple series.
         """
-        single_series = False
-        attentions = expl_result.get_explanation(component="attention")
-        if isinstance(attentions, TimeSeries):
-            attentions = [attentions]
-            single_series = True
-
-        plotted_figures: list[Figure] = []
-        for idx, attention in enumerate(attentions):
-            if ax is None or not single_series:
-                fig, ax = plt.subplots()
-            else:
-                fig = ax.get_figure()
-
-            if show_index_as == "relative":
-                x_ticks = generate_index(
-                    start=-self.model.input_chunk_length, end=self.n - 1
-                )
-                attention = TimeSeries(
-                    times=generate_index(
-                        start=-self.model.input_chunk_length, end=self.n - 1
-                    ),
-                    values=attention.values(copy=False),
-                    components=attention.components,
-                )
-                x_label = "Index relative to first prediction point"
-            elif show_index_as == "time":
-                x_ticks = attention.time_index
-                x_label = "Time index"
-            else:
-                x_label, x_ticks = None, None
-                raise_log(
-                    ValueError("`show_index_as` must either be 'relative', or 'time'.")
-                )
-
-            prediction_start_color = "red"
-            if plot_type == "all":
-                ax_title = "Attention per Horizon"
-                y_label = "Attention"
-                attention.plot(max_nr_components=-1, ax=ax)
-            elif plot_type == "time":
-                ax_title = "Mean Attention"
-                y_label = "Attention"
-                attention.mean(1).plot(label="Mean Attention Head", ax=ax)
-            elif plot_type == "heatmap":
-                ax_title = "Attention Heat Map"
-                y_label = "Horizon"
-
-                # generate a heat map
-                x, y = np.meshgrid(x_ticks, np.arange(1, self.n + 1))
-                c = ax.pcolormesh(x, y, attention.values().transpose(), cmap="hot")
-                ax.axis([x.min(), x.max(), y.max(), y.min()])
-                prediction_start_color = "lightblue"
-                fig.colorbar(c, ax=ax, orientation="horizontal")
-            else:
-                raise raise_log(
-                    ValueError("`plot_type` must be either 'all', 'time' or 'heatmap'"),
-                    logger=logger,
-                )
-
-            # draw the prediction start point
-            y_min, y_max = ax.get_ylim()
-            ax.vlines(
-                x=x_ticks[-self.n],
-                ymin=y_min,
-                ymax=y_max,
-                label="prediction start",
-                ls="dashed",
-                lw=2,
-                colors=prediction_start_color,
-            )
-            ax.set_xlabel(x_label)
-            ax.set_ylabel(y_label)
-            title_suffix = "" if single_series else f": series index {idx}"
-            ax.set_title(ax_title + title_suffix)
-            ax.legend(bbox_to_anchor=(1, 1), loc="upper left")
-            if show_plot:
-                plt.show()
-
-            plotted_figures.append(fig)
-
-            if idx + 1 == max_nr_series:
-                break
-
-        if len(plotted_figures) == 1:
-            return plotted_figures[0]
-        return plotted_figures
+        pass
 
     @property
     def _encoder_importance(self) -> pd.DataFrame:
@@ -457,10 +261,7 @@ class TFTExplainer(_ForecastingModelExplainer):
         pd.DataFrame
             The encoder variable importance.
         """
-        return self._get_importance(
-            weight=self.model.model._encoder_sparse_weights,
-            names=self.model.model.encoder_variables,
-        )
+        pass
 
     @property
     def _decoder_importance(self) -> pd.DataFrame:
@@ -477,10 +278,7 @@ class TFTExplainer(_ForecastingModelExplainer):
         pd.DataFrame
             The importance of the decoder variables.
         """
-        return self._get_importance(
-            weight=self.model.model._decoder_sparse_weights,
-            names=self.model.model.decoder_variables,
-        )
+        pass
 
     @property
     def _static_covariates_importance(self) -> pd.DataFrame:
@@ -496,10 +294,7 @@ class TFTExplainer(_ForecastingModelExplainer):
         pd.DataFrame
             The static covariates importance.
         """
-        return self._get_importance(
-            weight=self.model.model._static_covariate_var,
-            names=self.model.model.static_variables,
-        )
+        pass
 
     def _get_importance(
         self,
@@ -523,27 +318,7 @@ class TFTExplainer(_ForecastingModelExplainer):
         pd.DataFrame
             The importance of the variables.
         """
-        if weight is None:
-            return pd.DataFrame()
-
-        # static covariates aggregation needs expansion in first dimension
-        if weight.ndim == 3:
-            weight = weight.unsqueeze(1)
-
-        # transform the encoder/decoder weights to percentages, rounded to n_decimals
-        weights_percentage = (
-            weight.detach().cpu().numpy().mean(axis=1).squeeze(axis=1).round(n_decimals)
-            * 100
-        )
-        # create a dataframe with the variable names and the weights
-        name_mapping = self._name_mapping
-        importance = pd.DataFrame(
-            weights_percentage,
-            columns=[name_mapping[name] for name in names],
-        )
-
-        # return the importance sorted descending
-        return importance.transpose().sort_values(0, ascending=True).transpose()
+        pass
 
     @property
     def _name_mapping(self) -> dict[str, str]:
@@ -562,21 +337,7 @@ class TFTExplainer(_ForecastingModelExplainer):
                 'future_covariate_1': 'darts_enc_fc_cyc_month_cos',
              }
         """
-
-        def map_cols(comps, name, suffix):
-            comps = comps if comps is not None else []
-            return {
-                f"{name}_{i}": colname + f"_{suffix}" for i, colname in enumerate(comps)
-            }
-
-        return {
-            **map_cols(self.target_components, "target", "target"),
-            **map_cols(
-                self.static_covariates_components, "static_covariate", "statcov"
-            ),
-            **map_cols(self.past_covariates_components, "past_covariate", "pastcov"),
-            **map_cols(self.future_covariates_components, "future_covariate", "futcov"),
-        }
+        pass
 
     @staticmethod
     def _plot_cov_selection(
@@ -595,10 +356,4 @@ class TFTExplainer(_ForecastingModelExplainer):
         ax
             Optionally, an axis to plot on. Otherwise, will create and plot on a new axis.
         """
-        if ax is None:
-            _, ax = plt.subplots()
-        ax.barh(importance.columns.tolist(), importance.values[0].tolist())
-        ax.set_title(title)
-        ax.set_ylabel("Variable", fontsize=12)
-        ax.set_xlabel("Variable importance in %")
-        return ax
+        pass

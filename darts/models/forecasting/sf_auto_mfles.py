@@ -118,4 +118,4 @@ class AutoMFLES(StatsForecastModel):
     @property
     def _supports_native_future_covariates(self) -> bool:
         # StatsForecast didn't set the `use_exog=True` flag for AutoMFLES even though it supports it.
-        return True
+        pass

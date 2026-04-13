@@ -636,26 +636,11 @@ class EnsembleModel(GlobalForecastingModel):
 
     @property
     def min_train_samples(self) -> int:
-        train_n_points = abs(self.train_n_points)
-        if self.train_forecasting_models:
-            # if base models are re-trained, it is the max of the sub-models' min samples + train_n_points
-            min_train_samples = (
-                max(model.min_train_samples for model in self.forecasting_models)
-                + train_n_points
-            )
-        else:
-            # if base models not re-trained, we might already have some training points within the base model's
-            # first output chunk; if we need more, we add them as additional required samples
-            base_ocl = max(self.extreme_lags[1] + 1, 0)
-            min_train_samples = max(train_n_points - base_ocl, 0) + 1
-        return min_train_samples
+        pass
 
     @property
     def _target_window_lengths(self) -> tuple[int, int]:
-        extreme_lags = self.extreme_lags
-        input_length = abs(extreme_lags[0]) if extreme_lags[0] is not None else 0
-        output_length = max(extreme_lags[1] + 1, 0)
-        return input_length, output_length
+        pass
 
     @property
     def extreme_lags(
@@ -678,170 +663,66 @@ class EnsembleModel(GlobalForecastingModel):
         # - max future covariate lag
         # - output shift
 
-        if self.ensemble_model is not None:
-            # use the max of the ensemble model's max target lag
-            ft_lag = self.ensemble_model.extreme_lags[1]
-        else:
-            # or simulate a local forecasting model max target lag
-            ft_lag = -1
-
-        # adjust the right-bound lags if the ensemble models has a larger max target lag than the submodels
-        extreme_lags_adjusted = defaultdict(list)
-        for model in self.forecasting_models:
-            model_extreme_lags = model.extreme_lags
-            model_ft_lag = model_extreme_lags[1]
-
-            # only adjust global models (model_ft_lag >= 0); local models
-            # (model_ft_lag < 0) have no fixed output window and their training
-            # data requirements should not be inflated
-            ft_lag_diff = max(ft_lag - model_ft_lag, 0) if model_ft_lag >= 0 else 0
-
-            extreme_lags_adjusted[0].append(model_extreme_lags[0])
-            extreme_lags_adjusted[1].append(model_extreme_lags[1] + ft_lag_diff)
-            extreme_lags_adjusted[2].append(model_extreme_lags[2])
-            extreme_lags_adjusted[3].append(
-                model_extreme_lags[3] + ft_lag_diff
-                if model_extreme_lags[3] is not None
-                else None
-            )
-            extreme_lags_adjusted[4].append(model_extreme_lags[4])
-            extreme_lags_adjusted[5].append(
-                model_extreme_lags[5] + ft_lag_diff
-                if model_extreme_lags[5] is not None
-                else None
-            )
-            extreme_lags_adjusted[6].append(model_extreme_lags[6])
-
-        def find_max_lag_or_none(lag_id, aggregator) -> int | None:
-            max_lag = None
-            for curr_lag in extreme_lags_adjusted[lag_id]:
-                if max_lag is None:
-                    max_lag = curr_lag
-                elif curr_lag is not None:
-                    max_lag = aggregator(max_lag, curr_lag)
-            return max_lag
-
-        # extreme lags is given by the min or max of the extreme lags of the sub-models
-        return (
-            find_max_lag_or_none(0, min),
-            find_max_lag_or_none(1, max),
-            find_max_lag_or_none(2, min),
-            find_max_lag_or_none(3, max),
-            find_max_lag_or_none(4, min),
-            find_max_lag_or_none(5, max),
-            find_max_lag_or_none(6, max),
-        )
+        pass
 
     @property
     def output_chunk_length(self) -> int | None:
         # either it's the ensemble model's output_chunk_length
-        if self.ensemble_model is not None:
-            return self.ensemble_model.output_chunk_length
-
-        # or the smallest base model output chunk length
-        tmp = [
-            m.output_chunk_length
-            for m in self.forecasting_models
-            if m.output_chunk_length is not None
-        ]
-
-        if len(tmp) == 0:
-            return None
-        else:
-            return min(tmp)
+        pass
 
     @property
     def output_chunk_shift(self) -> int:
         # either use the ensemble model's output shift
-        if self.ensemble_model is not None:
-            return self.ensemble_model.output_chunk_shift
-
-        # or the output shift of the sub models (enforced to be identical at model creation)
-        return self.extreme_lags[6]
+        pass
 
     @property
     def _models_are_probabilistic(self) -> bool:
-        return all([
-            model.supports_probabilistic_prediction for model in self.forecasting_models
-        ])
+        pass
 
     @property
     def _models_same_likelihood(self) -> bool:
         """Return `True` if all the `forecasting_models` are probabilistic and fit the same distribution."""
-        if not self._models_are_probabilistic:
-            return False
-
-        models_likelihood = set()
-        lkl_same_params = True
-        tmp_quantiles = None
-        for m in self.forecasting_models:
-            likelihood = m.likelihood
-            lkl_type = likelihood.type
-            models_likelihood.add(lkl_type)
-
-            # check the quantiles
-            if lkl_type is LikelihoodType.Quantile:
-                quantiles: list[str] = likelihood.quantiles
-                if tmp_quantiles is None:
-                    tmp_quantiles = quantiles
-                elif tmp_quantiles != quantiles:
-                    lkl_same_params = False
-
-        return len(models_likelihood) == 1 and lkl_same_params
+        pass
 
     @property
     def supports_likelihood_parameter_prediction(self) -> bool:
         """EnsembleModel can predict likelihood parameters if all its forecasting models were fitted with the
         same likelihood.
         """
-        return (
-            all([
-                m.supports_likelihood_parameter_prediction
-                for m in self.forecasting_models
-            ])
-            and self._models_same_likelihood
-        )
+        pass
 
     @property
     def supports_probabilistic_prediction(self) -> bool:
-        return self._models_are_probabilistic
+        pass
 
     @property
     def supports_multivariate(self) -> bool:
-        return all([model.supports_multivariate for model in self.forecasting_models])
+        pass
 
     @property
     def supports_past_covariates(self) -> bool:
-        return any([
-            model.supports_past_covariates for model in self.forecasting_models
-        ])
+        pass
 
     @property
     def supports_future_covariates(self) -> bool:
-        return any([
-            model.supports_future_covariates for model in self.forecasting_models
-        ])
+        pass
 
     @property
     def supports_optimized_historical_forecasts(self) -> bool:
         """
         Whether the model supports optimized historical forecasts
         """
-        return False
+        pass
 
     @property
     def _supports_non_retrainable_historical_forecasts(self) -> bool:
-        return self.is_global_ensemble
+        pass
 
     def _full_past_covariates_support(self) -> bool:
-        return all([
-            model.supports_past_covariates for model in self.forecasting_models
-        ])
+        pass
 
     def _full_future_covariates_support(self) -> bool:
-        return all([
-            model.supports_future_covariates for model in self.forecasting_models
-        ])
+        pass
 
     def _verify_past_future_covariates(self, past_covariates, future_covariates):
         """

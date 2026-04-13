@@ -169,13 +169,11 @@ _CLASSIFICATION_METRIC_NAMES = {
 
 
 def _build_time_dependent_metrics():
-    module = importlib.import_module("darts.metrics.metrics")
-    return {getattr(module, n) for n in _TIME_DEPENDENT_METRIC_NAMES}
+    pass
 
 
 def _build_classification_metrics():
-    module = importlib.import_module("darts.metrics.metrics")
-    return {getattr(module, n) for n in _CLASSIFICATION_METRIC_NAMES}
+    pass
 
 
 __all__, __getattr__, __dir__ = setup_lazy_imports(

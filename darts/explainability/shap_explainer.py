@@ -281,88 +281,7 @@ class ShapExplainer(_ForecastingModelExplainer):
         This series has length 3, as the model can explain 5-3+1 forecasts
         (timestamp indexes 4, 5, and 6)
         """
-        super().explain(
-            foreground_series, foreground_past_covariates, foreground_future_covariates
-        )
-        (
-            foreground_series,
-            foreground_past_covariates,
-            foreground_future_covariates,
-            _,
-            _,
-            _,
-            _,
-        ) = self._process_foreground(
-            foreground_series,
-            foreground_past_covariates,
-            foreground_future_covariates,
-        )
-        horizons, target_names = self._process_horizons_and_targets(
-            horizons,
-            target_components,
-        )
-
-        shap_values_list = []
-        feature_values_list = []
-        shap_explanation_object_list = []
-        for idx, foreground_ts in enumerate(foreground_series):
-            foreground_past_cov_ts = None
-            foreground_future_cov_ts = None
-
-            if foreground_past_covariates:
-                foreground_past_cov_ts = foreground_past_covariates[idx]
-
-            if foreground_future_covariates:
-                foreground_future_cov_ts = foreground_future_covariates[idx]
-
-            foreground_X = self.explainers._create_regression_model_shap_X(
-                foreground_ts,
-                foreground_past_cov_ts,
-                foreground_future_cov_ts,
-                train=False,
-            )
-
-            shap_ = self.explainers.shap_explanations(
-                foreground_X, horizons, target_names
-            )
-
-            shap_values_dict = {}
-            feature_values_dict = {}
-            shap_explanation_object_dict = {}
-            for h in horizons:
-                shap_values_dict_single_h = {}
-                feature_values_dict_single_h = {}
-                shap_explanation_object_dict_single_h = {}
-                for t in target_names:
-                    shap_values_dict_single_h[t] = TimeSeries(
-                        times=shap_[h][t].time_index,
-                        values=shap_[h][t].values,
-                        components=shap_[h][t].feature_names,
-                        copy=False,
-                    )
-                    feature_values_dict_single_h[t] = TimeSeries(
-                        times=shap_[h][t].time_index,
-                        values=shap_[h][t].data,
-                        components=shap_[h][t].feature_names,
-                        copy=False,
-                    )
-                    shap_explanation_object_dict_single_h[t] = shap_[h][t]
-                shap_values_dict[h] = shap_values_dict_single_h
-                feature_values_dict[h] = feature_values_dict_single_h
-                shap_explanation_object_dict[h] = shap_explanation_object_dict_single_h
-
-            shap_values_list.append(shap_values_dict)
-            feature_values_list.append(feature_values_dict)
-            shap_explanation_object_list.append(shap_explanation_object_dict)
-
-        if len(shap_values_list) == 1:
-            shap_values_list = shap_values_list[0]
-            feature_values_list = feature_values_list[0]
-            shap_explanation_object_list = shap_explanation_object_list[0]
-
-        return ShapExplainabilityResult(
-            shap_values_list, feature_values_list, shap_explanation_object_list
-        )
+        pass
 
     def summary_plot(
         self,
@@ -398,36 +317,7 @@ class ShapExplainer(_ForecastingModelExplainer):
             A nested dictionary {horizon : {component : shap.Explanation}} containing the raw Explanations for all
             the horizons and components.
         """
-
-        horizons, target_components = self._process_horizons_and_targets(
-            horizons, target_components
-        )
-
-        if num_samples:
-            foreground_X_sampled = shap.utils.sample(
-                self.explainers.background_X, num_samples
-            )
-        else:
-            foreground_X_sampled = self.explainers.background_X
-
-        shaps_ = self.explainers.shap_explanations(
-            foreground_X_sampled, horizons, target_components
-        )
-
-        for t in target_components:
-            for h in horizons:
-                plt.title(
-                    "Target: `{}` - Horizon: {}".format(
-                        t, "t+" + str(h + self.model.output_chunk_shift)
-                    )
-                )
-                shap.summary_plot(
-                    shaps_[h][t],
-                    foreground_X_sampled,
-                    plot_type=plot_type,
-                    **kwargs,
-                )
-        return shaps_
+        pass
 
     def force_plot_from_ts(
         self,
@@ -464,48 +354,7 @@ class ShapExplainer(_ForecastingModelExplainer):
         **kwargs
             Optionally, additional keyword arguments passed to `shap.force_plot()`.
         """
-
-        raise_if(
-            target_component is None and len(self.target_components) > 1,
-            "The component parameter is required when the model has more than one component.",
-        )
-
-        if target_component is None:
-            target_component = self.target_components[0]
-
-        (
-            foreground_series,
-            foreground_past_covariates,
-            foreground_future_covariates,
-            _,
-            _,
-            _,
-            _,
-        ) = self._process_foreground(
-            foreground_series,
-            foreground_past_covariates,
-            foreground_future_covariates,
-        )
-        horizons, target_components = self._process_horizons_and_targets(
-            horizon,
-            target_component,
-        )
-        horizon, target_component = horizons[0], target_components[0]
-
-        foreground_X = self.explainers._create_regression_model_shap_X(
-            foreground_series, foreground_past_covariates, foreground_future_covariates
-        )
-
-        shap_ = self.explainers.shap_explanations(
-            foreground_X, [horizon], [target_component]
-        )
-
-        return shap.force_plot(
-            base_value=shap_[horizon][target_component],
-            features=foreground_X,
-            out_names=target_component,
-            **kwargs,
-        )
+        pass
 
 
 class _RegressionShapExplainers:
@@ -639,49 +488,7 @@ class _RegressionShapExplainers:
             Optionally, a list of strings with the target components we want to explain.
 
         """
-
-        # create a unified dictionary between multiOutputRegressor estimators and
-        # native multiOutput estimators
-        shap_explanations = {}
-        if self.is_multioutputregressor:
-            for h in horizons:
-                tmp_n = {}
-                for t_idx, t in enumerate(self.target_components):
-                    if t not in target_components:
-                        continue
-                    explainer = self.explainers[h - 1][t_idx](foreground_X)
-                    explainer.base_values = explainer.base_values.ravel()
-                    explainer.time_index = foreground_X.index
-                    tmp_n[t] = explainer
-                shap_explanations[h] = tmp_n
-        else:
-            # the native multioutput forces us to recompute all horizons and targets
-            shap_explanation_tmp = self.explainers(foreground_X)
-            for h in horizons:
-                tmp_n = {}
-                for t_idx, t in enumerate(self.target_components):
-                    if t not in target_components:
-                        continue
-                    if not self.single_output:
-                        tmp_t = shap.Explanation(
-                            shap_explanation_tmp.values[
-                                :, :, self.target_dim * (h - 1) + t_idx
-                            ]
-                        )
-                        tmp_t.data = shap_explanation_tmp.data
-                        tmp_t.base_values = shap_explanation_tmp.base_values[
-                            :, self.target_dim * (h - 1) + t_idx
-                        ].ravel()
-                    else:
-                        tmp_t = shap_explanation_tmp
-                        tmp_t.base_values = shap_explanation_tmp.base_values.ravel()
-
-                    tmp_t.feature_names = shap_explanation_tmp.feature_names
-                    tmp_t.time_index = foreground_X.index
-                    tmp_n[t] = tmp_t
-                shap_explanations[h] = tmp_n
-
-        return shap_explanations
+        pass
 
     def _build_explainer_sklearn(
         self,
@@ -690,48 +497,7 @@ class _RegressionShapExplainers:
         shap_method: ShapMethod | None = None,
         **kwargs,
     ):
-        model_name = type(model_sklearn).__name__
-
-        # no shap methods - we need to take the default one
-        if shap_method is None:
-            if model_name in self.default_sklearn_shap_explainers:
-                shap_method = self.default_sklearn_shap_explainers[model_name]
-            else:
-                shap_method = _ShapMethod.KERNEL
-
-        # we define properly the explainer given a shap method
-        if shap_method == _ShapMethod.TREE:
-            if kwargs.get("feature_perturbation") == "interventional":
-                explainer = shap.TreeExplainer(model_sklearn, background_X, **kwargs)
-            else:
-                explainer = shap.TreeExplainer(model_sklearn, **kwargs)
-        elif shap_method == _ShapMethod.PERMUTATION:
-            explainer = shap.PermutationExplainer(
-                model_sklearn.predict, background_X, **kwargs
-            )
-        elif shap_method == _ShapMethod.PARTITION:
-            explainer = shap.PermutationExplainer(
-                model_sklearn.predict, background_X, **kwargs
-            )
-        elif shap_method == _ShapMethod.KERNEL:
-            explainer = shap.KernelExplainer(
-                model_sklearn.predict, background_X, keep_index=True, **kwargs
-            )
-        elif shap_method == _ShapMethod.LINEAR:
-            explainer = shap.LinearExplainer(model_sklearn, background_X, **kwargs)
-        elif shap_method == _ShapMethod.DEEP:
-            explainer = shap.LinearExplainer(model_sklearn, background_X, **kwargs)
-        elif shap_method == _ShapMethod.ADDITIVE:
-            explainer = shap.AdditiveExplainer(model_sklearn, background_X, **kwargs)
-        else:
-            raise ValueError(
-                "shap_method must be one of the following: "
-                + ", ".join([e.value for e in _ShapMethod])
-            )
-
-        logger.info("The shap method used is of type: " + str(type(explainer)))
-
-        return explainer
+        pass
 
     def _create_regression_model_shap_X(
         self,
@@ -748,47 +514,4 @@ class _RegressionShapExplainers:
         It uses create_lagged_data also used in SKLearnModel to build the tabular dataset.
 
         """
-
-        lags_list = self.model._get_lags("target")
-        lags_past_covariates_list = self.model._get_lags("past")
-        lags_future_covariates_list = self.model._get_lags("future")
-
-        X, indexes = create_lagged_prediction_data(
-            target_series=target_series if lags_list else None,
-            past_covariates=past_covariates if lags_past_covariates_list else None,
-            future_covariates=(
-                future_covariates if lags_future_covariates_list else None
-            ),
-            lags=lags_list,
-            lags_past_covariates=lags_past_covariates_list if past_covariates else None,
-            lags_future_covariates=(
-                lags_future_covariates_list if future_covariates else None
-            ),
-            uses_static_covariates=self.model.uses_static_covariates,
-            last_static_covariates_shape=self.model._static_covariates_shape,
-        )
-        # Remove sample axis:
-        X = X[:, :, 0]
-
-        if train:
-            X = pd.DataFrame(X)
-            if len(X) <= MIN_BACKGROUND_SAMPLE:
-                raise_log(
-                    ValueError(
-                        "The number of samples in the background dataset is too small to compute shap values."
-                    )
-                )
-        else:
-            X = pd.DataFrame(X, index=indexes[0])
-
-        if n_samples:
-            X = shap.utils.sample(X, n_samples)
-
-        # rename output columns to the matching lagged features names
-        X = X.rename(
-            columns={
-                name: self.model.lagged_feature_names[idx]
-                for idx, name in enumerate(X.columns.to_list())
-            }
-        )
-        return X
+        pass

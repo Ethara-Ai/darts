@@ -82,20 +82,11 @@ class _Option:
 
     def set(self, value: Any) -> None:
         """Set the option value with validation."""
-        if self.validator is not None:
-            self.validator(value)
-        self.value = value
-        # Call the callback if one is registered
-        if self.callback is not None:
-            self.callback(value)
+        pass
 
     def reset(self) -> None:
         """Reset the option to its default value."""
-        old_value = self.value
-        self.value = self.default_value
-        # Call the callback if value changed
-        if self.callback is not None and old_value != self.default_value:
-            self.callback(self.default_value)
+        pass
 
     def get(self) -> Any:
         """Get the current option value."""
@@ -152,112 +143,16 @@ class _OptionsManager:
     @staticmethod
     def _validate_positive_int(value: Any):
         """Validator for positive integers."""
-        if not isinstance(value, int) or value <= 0:
-            raise_log(ValueError("Value must be a positive integer"), logger)
+        pass
 
     @staticmethod
     def _validate_bool(value: Any):
         """Validator for boolean values."""
-        if not isinstance(value, bool):
-            raise_log(ValueError("Value must be a boolean"), logger)
+        pass
 
     def _on_plotting_style_change(self, value: bool) -> None:
         """Callback for when plotting.use_darts_style changes."""
-        # matplotlib
-        import matplotlib as mpl
-        from matplotlib import cycler
-
-        if value:
-            # store current matplotlib params before applying darts style
-            if not self._darts_plotting_style_applied:
-                self._original_mpl_params = mpl.rcParams.copy()
-
-            # apply Darts plotting style to matplotlib
-            colors = cycler(color=_DARTS_COLORS)
-            u8plots_mplstyle = {
-                "font.family": "sans serif",
-                "axes.edgecolor": "black",
-                "axes.grid": True,
-                "axes.labelcolor": "#333333",
-                "axes.labelweight": 600,
-                "axes.linewidth": 1,
-                "axes.prop_cycle": colors,
-                "axes.spines.top": False,
-                "axes.spines.right": False,
-                "axes.spines.bottom": False,
-                "axes.spines.left": False,
-                "grid.color": "#dedede",
-                "legend.frameon": False,
-                "lines.linewidth": 1.3,
-                "xtick.color": "#333333",
-                "xtick.labelsize": "small",
-                "ytick.color": "#333333",
-                "ytick.labelsize": "small",
-                "xtick.bottom": False,
-            }
-            mpl.rcParams.update(u8plots_mplstyle)
-        else:
-            # restore previous matplotlib options
-            if self._original_mpl_params is not None:
-                mpl.rcParams.update(self._original_mpl_params)
-                self._original_mpl_params = None
-
-        # plotly
-        try:
-            import plotly.graph_objects as go
-            import plotly.io as pio
-
-            if value:
-                # store existing default to restore later
-                if not self._darts_plotting_style_applied:
-                    self._original_plotly_template = pio.templates.default
-
-                # assign the darts plotly template directly
-                pio.templates.default = go.layout.Template(
-                    layout=go.Layout(
-                        font=dict(family="Arial, sans-serif", size=14, color="black"),
-                        paper_bgcolor="white",
-                        plot_bgcolor="white",
-                        colorway=_DARTS_COLORS,
-                        showlegend=True,
-                        legend=dict(
-                            bgcolor="rgba(255, 255, 255, 0.8)",
-                            x=1,
-                            y=1,
-                            yanchor="top",
-                            xanchor="right",
-                            font=dict(size=14),
-                            borderwidth=0,
-                        ),
-                        xaxis=dict(
-                            showline=True,
-                            linecolor="#dedede",
-                            showgrid=False,
-                            title=dict(font=dict(size=16, color="black")),
-                        ),
-                        yaxis=dict(
-                            showline=False,
-                            showgrid=True,
-                            gridcolor="#dedede",
-                            gridwidth=1,
-                            zeroline=True,
-                            zerolinecolor="#dedede",
-                        ),
-                        margin=dict(l=50, r=50, t=50, b=50),
-                    ),
-                    data=dict(scatter=[go.Scatter(line=dict(width=3))]),
-                )
-            else:
-                # restore the previous default
-                if self._original_plotly_template is not None:
-                    pio.templates.default = self._original_plotly_template
-                    self._original_plotly_template = None
-        except ImportError:
-            # plotly not available, skip plotly configuration
-            pass
-
-        # update the state tracker
-        self._darts_plotting_style_applied = value
+        pass
 
     def _find_option(self, pattern: str, check_unique: bool = False) -> list[_Option]:
         """Find options matching a pattern (supports both exact match and prefix match)."""
@@ -301,52 +196,20 @@ class _OptionsManager:
 
     def set_option(self, pattern: str, value: Any) -> None:
         """Set the value of an option."""
-        matches = self._find_option(pattern, check_unique=True)
-        matches[0].set(value)
+        pass
 
     def reset_option(self, pattern: str) -> None:
         """Reset option(s) to default value(s)."""
-        matches = self._find_option(pattern, check_unique=False)
-        for opt in matches:
-            opt.reset()
+        pass
 
     def describe_option(self, pattern: str) -> str:
         """Describe option(s) matching the pattern."""
-        matches = self._find_option(pattern, check_unique=False)
-
-        description_parts = []
-        for opt in sorted(matches, key=lambda x: x.key):
-            desc = f"{opt.key} : {type(opt.default_value).__name__}\n"
-            desc += f"    {opt.description}\n"
-            desc += f"    [default: {opt.default_value}] [currently: {opt.get()}]"
-            description_parts.append(desc)
-
-        return "\n\n".join(description_parts)
+        pass
 
     @contextmanager
     def option_context(self, *args) -> Generator[None, None, None]:
         """Context manager to temporarily set options."""
-        if len(args) % 2 != 0:
-            raise_log(
-                ValueError(
-                    "option_context requires an even number of arguments (option-value pairs)"
-                ),
-                logger,
-            )
-
-        # Store original values
-        original_values = {}
-        try:
-            # Set new values
-            for pattern, value in zip(args[::2], args[1::2]):
-                original_values[pattern] = self.get_option(pattern)
-                self.set_option(pattern, value)
-
-            yield
-        finally:
-            # Restore original values
-            for key, value in original_values.items():
-                self.set_option(key, value)
+        pass
 
 
 # Global options manager instance
@@ -413,7 +276,7 @@ def set_option(pat: str, value: Any) -> None:
     >>> from darts import set_option
     >>> set_option('display.max_rows', 20)
     """
-    _global_options.set_option(pat, value)
+    pass
 
 
 def reset_option(pat: str) -> None:
@@ -442,7 +305,7 @@ def reset_option(pat: str) -> None:
     >>> reset_option('display')  # Reset all display options
     >>> reset_option('all')  # Reset all options
     """
-    _global_options.reset_option(pat)
+    pass
 
 
 def describe_option(pat: str) -> str:
@@ -480,7 +343,7 @@ def describe_option(pat: str) -> str:
     >>> describe_option('display')  # Describe all display options
     >>> describe_option('all')  # Describe all options
     """
-    return _global_options.describe_option(pat)
+    pass
 
 
 @contextmanager
@@ -515,5 +378,4 @@ def option_context(*args) -> Generator[None, None, None]:
     >>> get_option('display.max_rows')  # Back to original
     10
     """
-    with _global_options.option_context(*args):
-        yield
+    pass

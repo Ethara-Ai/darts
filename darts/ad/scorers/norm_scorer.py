@@ -57,11 +57,4 @@ class NormScorer(AnomalyScorer):
         vals: np.ndarray,
         pred_vals: np.ndarray,
     ) -> np.ndarray:
-        vals = self._extract_deterministic_values(vals, "series")
-        pred_vals = self._extract_deterministic_values(pred_vals, "pred_series")
-        diff = vals - pred_vals
-        if not self.is_univariate:
-            diff = np.abs(diff)
-        else:
-            diff = np.linalg.norm(diff, ord=self.ord, axis=1)
-        return diff
+        pass

@@ -118,15 +118,7 @@ def err(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=False,
-        q=q,
-    )
-    return y_true - y_pred
+    pass
 
 
 @multi_ts_support
@@ -203,15 +195,7 @@ def merr(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    return np.nanmean(
-        _get_wrapped_metric(err)(
-            actual_series,
-            pred_series,
-            intersect,
-            q=q,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @multi_ts_support
@@ -297,15 +281,7 @@ def ae(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=False,
-        q=q,
-    )
-    return np.abs(y_true - y_pred)
+    pass
 
 
 @multi_ts_support
@@ -382,15 +358,7 @@ def mae(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    return np.nanmean(
-        _get_wrapped_metric(ae)(
-            actual_series,
-            pred_series,
-            intersect,
-            q=q,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @multi_ts_support
@@ -511,14 +479,7 @@ def ase(
     ----------
     .. [1] https://www.pmorgan.com.au/tutorials/mae%2C-mape%2C-mase-and-the-scaled-rmse/
     """
-    error_scale = _get_error_scale(insample, pred_series, m=m, metric="mae")
-    errors = _get_wrapped_metric(ae)(
-        actual_series,
-        pred_series,
-        intersect,
-        q=q,
-    )
-    return _safe_scaled_divide(errors, error_scale, zero_division=zero_division)
+    pass
 
 
 @multi_ts_support
@@ -630,18 +591,7 @@ def mase(
     ----------
     .. [1] https://www.pmorgan.com.au/tutorials/mae%2C-mape%2C-mase-and-the-scaled-rmse/
     """
-    return np.nanmean(
-        _get_wrapped_metric(ase)(
-            actual_series,
-            pred_series,
-            insample,
-            m=m,
-            intersect=intersect,
-            q=q,
-            zero_division=zero_division,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @multi_ts_support
@@ -727,15 +677,7 @@ def se(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=False,
-        q=q,
-    )
-    return (y_true - y_pred) ** 2
+    pass
 
 
 @multi_ts_support
@@ -812,15 +754,7 @@ def mse(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    return np.nanmean(
-        _get_wrapped_metric(se)(
-            actual_series,
-            pred_series,
-            intersect,
-            q=q,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @multi_ts_support
@@ -941,14 +875,7 @@ def sse(
     ----------
     .. [1] https://www.pmorgan.com.au/tutorials/mae%2C-mape%2C-mase-and-the-scaled-rmse/
     """
-    error_scale = _get_error_scale(insample, pred_series, m=m, metric="mse")
-    errors = _get_wrapped_metric(se)(
-        actual_series,
-        pred_series,
-        intersect,
-        q=q,
-    )
-    return _safe_scaled_divide(errors, error_scale, zero_division=zero_division)
+    pass
 
 
 @multi_ts_support
@@ -1060,18 +987,7 @@ def msse(
     ----------
     .. [1] https://www.pmorgan.com.au/tutorials/mae%2C-mape%2C-mase-and-the-scaled-rmse/
     """
-    return np.nanmean(
-        _get_wrapped_metric(sse)(
-            actual_series,
-            pred_series,
-            insample,
-            m=m,
-            intersect=intersect,
-            q=q,
-            zero_division=zero_division,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @multi_ts_support
@@ -1148,14 +1064,7 @@ def rmse(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    return np.sqrt(
-        _get_wrapped_metric(mse)(
-            actual_series,
-            pred_series,
-            intersect,
-            q=q,
-        )
-    )
+    pass
 
 
 @multi_ts_support
@@ -1267,14 +1176,7 @@ def rmsse(
     ----------
     .. [1] https://www.pmorgan.com.au/tutorials/mae%2C-mape%2C-mase-and-the-scaled-rmse/
     """
-    error_scale = _get_error_scale(insample, pred_series, m=m, metric="rmse")
-    errors = _get_wrapped_metric(rmse)(
-        actual_series,
-        pred_series,
-        intersect,
-        q=q,
-    )
-    return _safe_scaled_divide(errors, error_scale, zero_division=zero_division)
+    pass
 
 
 @multi_ts_support
@@ -1450,17 +1352,7 @@ def rmsle(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    return np.sqrt(
-        np.nanmean(
-            _get_wrapped_metric(sle)(
-                actual_series,
-                pred_series,
-                intersect,
-                q=q,
-            ),
-            axis=TIME_AX,
-        )
-    )
+    pass
 
 
 @multi_ts_support
@@ -1554,22 +1446,7 @@ def ape(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=False,
-        q=q,
-    )
-    if not (y_true != 0).all():
-        raise_log(
-            ValueError(
-                "`actual_series` must be strictly positive to compute the MAPE."
-            ),
-            logger=logger,
-        )
-    return 100.0 * np.abs((y_true - y_pred) / y_true)
+    pass
 
 
 @multi_ts_support
@@ -1654,16 +1531,7 @@ def mape(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-
-    return np.nanmean(
-        _get_wrapped_metric(ape)(
-            actual_series,
-            pred_series,
-            intersect,
-            q=q,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @multi_ts_support
@@ -1749,20 +1617,7 @@ def wmape(
     ----------
     .. [1] https://en.wikipedia.org/wiki/Mean_absolute_percentage_error#WMAPE
     """
-
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=False,
-        q=q,
-    )
-
-    return (
-        100.0
-        * np.nansum(np.abs(y_true - y_pred), axis=TIME_AX)
-        / np.nansum(np.abs(y_true), axis=TIME_AX)
-    )
+    pass
 
 
 @multi_ts_support
@@ -1852,22 +1707,7 @@ def sape(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=True,
-        q=q,
-    )
-    numerator = 200 * np.abs(y_true - y_pred)
-    denominator = np.abs(y_true) + np.abs(y_pred)
-    return np.divide(
-        numerator,
-        denominator,
-        out=np.zeros_like(numerator, dtype=y_true.dtype),
-        where=denominator != 0,
-    )
+    pass
 
 
 @multi_ts_support
@@ -1949,16 +1789,7 @@ def smape(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-
-    return np.nanmean(
-        _get_wrapped_metric(sape)(
-            actual_series,
-            pred_series,
-            intersect,
-            q=q,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @multi_ts_support
@@ -2041,26 +1872,7 @@ def ope(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=True,
-        q=q,
-    )
-    y_true_sum, y_pred_sum = (
-        np.nansum(y_true, axis=TIME_AX),
-        np.nansum(y_pred, axis=TIME_AX),
-    )
-    if not (y_true_sum > 0).all():
-        raise_log(
-            ValueError(
-                "The series of actual value cannot sum to zero when computing OPE."
-            ),
-            logger=logger,
-        )
-    return np.abs((y_true_sum - y_pred_sum) / y_true_sum) * 100.0
+    pass
 
 
 @multi_ts_support
@@ -2151,25 +1963,7 @@ def arre(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=True,
-        q=q,
-    )
-    y_max, y_min = np.nanmax(y_true, axis=TIME_AX), np.nanmin(y_true, axis=TIME_AX)
-    if not (y_max > y_min).all():
-        raise_log(
-            ValueError(
-                "The difference between the max and min values must "
-                "be strictly positive to compute the MARRE."
-            ),
-            logger=logger,
-        )
-    true_range = y_max - y_min
-    return 100.0 * np.abs((y_true - y_pred) / true_range)
+    pass
 
 
 @multi_ts_support
@@ -2247,15 +2041,7 @@ def marre(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    return np.nanmean(
-        _get_wrapped_metric(arre)(
-            actual_series,
-            pred_series,
-            intersect,
-            q=q,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @multi_ts_support
@@ -2340,17 +2126,7 @@ def r2_score(
     ----------
     .. [1] https://en.wikipedia.org/wiki/Coefficient_of_determination
     """
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=True,
-        q=q,
-    )
-    ss_errors = np.nansum((y_true - y_pred) ** 2, axis=TIME_AX)
-    y_hat = np.nanmean(y_true, axis=TIME_AX)
-    ss_tot = np.nansum((y_true - y_hat) ** 2, axis=TIME_AX)
-    return 1 - ss_errors / ss_tot
+    pass
 
 
 @multi_ts_support
@@ -2430,20 +2206,7 @@ def coefficient_of_variation(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=True,
-        q=q,
-    )
-    # not calling rmse as y_true and y_pred are np.ndarray
-    return (
-        100
-        * np.sqrt(np.nanmean((y_true - y_pred) ** 2, axis=TIME_AX))
-        / np.nanmean(y_true, axis=TIME_AX)
-    )
+    pass
 
 
 @multi_ts_support
@@ -2466,43 +2229,7 @@ def _tolerance_coverages(
 
     More info in metric `autc()`.
     """
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=True,
-        q=q,
-    )
-
-    # range of actual values (max - min) for each component
-    y_range = np.nanmax(y_true, axis=TIME_AX) - np.nanmin(y_true, axis=TIME_AX)
-
-    # handle case where range is zero (constant series)
-    if np.any(y_range == 0):
-        raise ValueError(
-            "The range of actual values (max - min) must be strictly positive for all "
-            "components to compute the AUTC. Found zero range for at least one component."
-        )
-
-    tolerances = _get_tolerance_levels(
-        min_tolerance=min_tolerance,
-        max_tolerance=max_tolerance,
-        step=step,
-    )
-
-    # compute absolute errors normalized by half the range
-    abs_errors = np.abs(y_true - y_pred)
-    half_range = y_range / 2
-    normalized_errors = abs_errors / half_range
-
-    # get coverage for each tolerance level (fraction of points within tolerance)
-    # -> (n components, n quantiles, n coverages)
-    coverages = np.nanmean(
-        np.expand_dims(normalized_errors, -1) <= tolerances, axis=TIME_AX
-    )
-    # 'abuse' the first dimension which is normally the time dimension for the coverages
-    # -> (n coverages, n components, n quantiles)
-    return coverages.transpose((2, 0, 1))
+    pass
 
 
 @multi_ts_support
@@ -2612,18 +2339,7 @@ def autc(
     --------
     :func:`~darts.utils.statistics.plot_tolerance_curve` : Plot the tolerance curve for visual inspection.
     """
-    coverages = _get_wrapped_metric(_tolerance_coverages)(
-        actual_series,
-        pred_series,
-        intersect,
-        q=q,
-    )
-    tolerances = _get_tolerance_levels(
-        min_tolerance=min_tolerance,
-        max_tolerance=max_tolerance,
-        step=step,
-    )
-    return np.trapezoid(coverages, tolerances, axis=0)
+    pass
 
 
 # Dynamic Time Warping
@@ -2701,13 +2417,7 @@ def dtw_metric(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-
-    alignment = dtw.dtw(actual_series, pred_series, **kwargs)
-    warped_actual_series, warped_pred_series = alignment.warped()
-    return _get_wrapped_metric(metric)(
-        warped_actual_series,
-        warped_pred_series,
-    )
+    pass
 
 
 @multi_ts_support
@@ -2790,34 +2500,7 @@ def qr(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    if not pred_series.is_stochastic:
-        raise_log(
-            ValueError(
-                "quantile risk (qr) should only be computed for stochastic predicted TimeSeries."
-            ),
-            logger=logger,
-        )
-
-    z_true, z_hat = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        q=None,
-        remove_nan_union=True,
-    )
-    z_true = np.nansum(z_true, axis=TIME_AX)
-    z_hat = np.nansum(
-        z_hat, axis=TIME_AX
-    )  # aggregate all individual sample realizations
-    # quantile loss
-    q, _ = q
-    z_hat_rho = np.quantile(
-        z_hat, q=q, axis=1
-    ).T  # get the quantile from aggregated samples
-
-    errors = z_true - z_hat_rho
-    losses = 2 * np.maximum((q - 1) * errors, q * errors)
-    return losses / z_true
+    pass
 
 
 @multi_ts_support
@@ -2909,17 +2592,7 @@ def ql(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        q=q,
-        remove_nan_union=True,
-    )
-    q, _ = q
-    errors = y_true - y_pred
-    losses = 2.0 * np.maximum((q - 1) * errors, q * errors)
-    return losses
+    pass
 
 
 @multi_ts_support
@@ -3003,15 +2676,7 @@ def mql(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    return np.nanmean(
-        _get_wrapped_metric(ql)(
-            actual_series,
-            pred_series,
-            q=q,
-            intersect=intersect,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @interval_support
@@ -3105,15 +2770,7 @@ def iw(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=True,
-        q=q,
-    )
-    y_pred_lo, y_pred_hi = _get_quantile_intervals(y_pred, q=q, q_interval=q_interval)
-    return y_pred_hi - y_pred_lo
+    pass
 
 
 @interval_support
@@ -3198,16 +2855,7 @@ def miw(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    return np.nanmean(
-        _get_wrapped_metric(iw, n_wrappers=3)(
-            actual_series,
-            pred_series,
-            intersect,
-            q=q,
-            q_interval=q_interval,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @interval_support
@@ -3311,32 +2959,7 @@ def iws(
     ----------
     .. [1] https://otexts.com/fpp3/distaccuracy.html
     """
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=True,
-        q=q,
-    )
-    y_pred_lo, y_pred_hi = _get_quantile_intervals(y_pred, q=q, q_interval=q_interval)
-    interval_width = y_pred_hi - y_pred_lo
-
-    # `c_alpha = 2 / alpha` corresponds to:
-    #   - `1 / (1 - q_hi)` for the high quantile
-    #   - `1 / q_lo` for the low quantile
-    c_alpha_hi = 1 / (1 - q_interval[:, 1])
-    c_alpha_lo = 1 / q_interval[:, 0]
-
-    score = np.where(
-        y_true < y_pred_lo,
-        interval_width + c_alpha_lo * (y_pred_lo - y_true),
-        np.where(
-            y_true > y_pred_hi,
-            interval_width + c_alpha_hi * (y_true - y_pred_hi),
-            interval_width,
-        ),
-    )
-    return score
+    pass
 
 
 @interval_support
@@ -3423,16 +3046,7 @@ def miws(
     ----------
     .. [1] https://otexts.com/fpp3/distaccuracy.html
     """
-    return np.nanmean(
-        _get_wrapped_metric(iws, n_wrappers=3)(
-            actual_series,
-            pred_series,
-            intersect,
-            q=q,
-            q_interval=q_interval,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @interval_support
@@ -3531,15 +3145,7 @@ def ic(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=True,
-        q=q,
-    )
-    y_pred_lo, y_pred_hi = _get_quantile_intervals(y_pred, q=q, q_interval=q_interval)
-    return np.where((y_pred_lo <= y_true) & (y_true <= y_pred_hi), 1.0, 0.0)
+    pass
 
 
 @interval_support
@@ -3622,16 +3228,7 @@ def mic(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    return np.nanmean(
-        _get_wrapped_metric(ic, n_wrappers=3)(
-            actual_series,
-            pred_series,
-            intersect,
-            q=q,
-            q_interval=q_interval,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @interval_support
@@ -3729,18 +3326,7 @@ def incs_qr(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=True,
-        q=q,
-    )
-    y_pred_lo, y_pred_hi = _get_quantile_intervals(y_pred, q=q, q_interval=q_interval)
-    if symmetric:
-        return np.maximum(y_pred_lo - y_true, y_true - y_pred_hi)
-    else:
-        return np.concatenate([y_pred_lo - y_true, y_true - y_pred_hi], axis=SMPL_AX)
+    pass
 
 
 @interval_support
@@ -3827,17 +3413,7 @@ def mincs_qr(
     list[np.ndarray]
         Same as for type `np.ndarray` but for a sequence of series.
     """
-    return np.nanmean(
-        _get_wrapped_metric(incs_qr, n_wrappers=3)(
-            actual_series,
-            pred_series,
-            intersect,
-            q=q,
-            q_interval=q_interval,
-            symmetric=symmetric,
-        ),
-        axis=TIME_AX,
-    )
+    pass
 
 
 @classification_support
@@ -3917,14 +3493,7 @@ def accuracy(
     ----------
     .. [1] https://en.wikipedia.org/wiki/Precision_and_recall
     """
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=False,
-        is_classification=True,
-    )
-    return np.nanmean(np.array(y_true == y_pred, dtype=y_true.dtype), axis=TIME_AX)
+    pass
 
 
 @classification_support
@@ -4021,25 +3590,7 @@ def precision(
     ----------
     .. [1] https://en.wikipedia.org/wiki/Precision_and_recall
     """
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=False,
-        is_classification=True,
-    )
-
-    def _score_func(tn, fp, fn, tp) -> np.ndarray:
-        """Compute score from confusion matrix components."""
-        return tp / (tp + fp)
-
-    return _compute_score(
-        y_true,
-        y_pred,
-        score_func=_score_func,
-        label_reduction=label_reduction,
-        labels=labels,
-    )
+    pass
 
 
 @classification_support
@@ -4136,25 +3687,7 @@ def recall(
     ----------
     .. [1] https://en.wikipedia.org/wiki/Precision_and_recall
     """
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=False,
-        is_classification=True,
-    )
-
-    def _score_func(tn, fp, fn, tp) -> np.ndarray:
-        """Compute score from confusion matrix components."""
-        return tp / (tp + fn)
-
-    return _compute_score(
-        y_true,
-        y_pred,
-        score_func=_score_func,
-        label_reduction=label_reduction,
-        labels=labels,
-    )
+    pass
 
 
 @classification_support
@@ -4252,26 +3785,7 @@ def f1(
     ----------
     .. [1] https://en.wikipedia.org/wiki/Precision_and_recall
     """
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=False,
-        is_classification=True,
-    )
-
-    def _score_func(tn, fp, fn, tp) -> np.ndarray:
-        """Compute score from confusion matrix components."""
-        return 2 * tp / (2 * tp + fp + fn)
-
-    scores = _compute_score(
-        y_true,
-        y_pred,
-        score_func=_score_func,
-        label_reduction=label_reduction,
-        labels=labels,
-    )
-    return scores
+    pass
 
 
 @classification_support
@@ -4343,16 +3857,4 @@ def confusion_matrix(
     ----------
     .. [1] https://en.wikipedia.org/wiki/Confusion_matrix
     """
-    y_true, y_pred = _get_values_or_raise(
-        actual_series,
-        pred_series,
-        intersect,
-        remove_nan_union=False,
-        is_classification=True,
-    )
-    return _confusion_matrix(
-        y_true,
-        y_pred,
-        labels=labels,
-        compute_multilabel=False,
-    )[0]
+    pass

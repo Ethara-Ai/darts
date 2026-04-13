@@ -114,22 +114,7 @@ def format_list(lst: list, max_items: int = 5, render_html: bool = False) -> str
     render_html
         Whether to render HTML output or not.
     """
-    if not lst:
-        if render_html:
-            return "&lt;empty&gt;"
-        else:
-            return "<empty>"
-
-    if len(lst) <= max_items:
-        return ", ".join(str(item) for item in lst)
-
-    head = lst[: max_items // 2]
-    tail = lst[-(max_items - len(head)) :]
-    return (
-        ", ".join(str(item) for item in head)
-        + ", ..., "
-        + ", ".join(str(item) for item in tail)
-    )
+    pass
 
 
 def make_collapsible_section(
@@ -146,21 +131,9 @@ def make_collapsible_section(
     open_by_default
         Whether to directly open the section when displaying.
     """
-    open_tag = " open" if open_by_default else ""
-    is_flexbox = '<div style="display: flex;' in content
-    wrapper_tag = "div" if is_flexbox else "pre"
-
-    return f"""
-    <details{open_tag} style="margin-bottom: 0em;">
-        <summary style="font-size: 1em; font-weight: bold; margin-bottom: 0em;">{title}</summary>
-        <{wrapper_tag} style="margin-left: 0.5em; font-family: inherit;">{content}</{wrapper_tag}>
-    </details>
-    """
+    pass
 
 
 def make_paragraph(text: str, bold: bool = False, margin_left: str = "0.5em") -> str:
     """Creates an HTML paragraph with optional bold text and margin."""
-    style = f"margin-left: {margin_left}; margin-bottom: 1em; text-align: left; font-family: inherit;"
-    if bold:
-        style += " font-weight: bold;"
-    return f"<p style='{style}'>{text}</p>"
+    pass

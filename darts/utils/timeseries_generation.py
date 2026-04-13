@@ -409,32 +409,7 @@ def autoregressive_timeseries(
     TimeSeries
         An autoregressive TimeSeries created as indicated above.
     """
-
-    # if no start values specified default to a list of 1s
-    if start_values is None:
-        start_values = np.ones(len(coef), dtype=dtype)
-    else:
-        raise_if_not(
-            len(start_values) == len(coef),
-            "start_values must have same length as coef.",
-        )
-
-    index = generate_index(
-        start=start, end=end, freq=freq, length=length, name=TIMES_NAME
-    )
-
-    values = np.empty(len(coef) + len(index), dtype=dtype)
-    values[: len(coef)] = start_values
-
-    for i in range(len(coef), len(coef) + len(index)):
-        # calculate next time step as dot product of coefs with previous len(coef) time steps
-        values[i] = np.dot(values[i - len(coef) : i], coef)
-    return TimeSeries(
-        times=index,
-        values=values[len(coef) :],
-        components=pd.Index([column_name]),
-        copy=False,
-    )
+    pass
 
 
 def _extend_time_index_until(
@@ -522,25 +497,7 @@ def holidays_timeseries(
     TimeSeries
         A new binary holiday TimeSeries instance.
     """
-    time_index_ts, time_index = _process_time_index(
-        time_index=time_index,
-        tz=tz,
-        until=until,
-        add_length=add_length,
-    )
-
-    scope = range(time_index[0].year, (time_index[-1] + pd.Timedelta(days=1)).year)
-    country_holidays = holidays.country_holidays(
-        country_code, prov=prov, state=state, years=scope
-    )
-    index_series = pd.Series(time_index, index=time_index)
-    values = index_series.apply(lambda x: x in country_holidays).astype(dtype)
-    return TimeSeries(
-        times=time_index_ts,
-        values=values,
-        components=pd.Index([column_name]),
-        copy=False,
-    )
+    pass
 
 
 def datetime_attribute_timeseries(

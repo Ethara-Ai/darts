@@ -60,49 +60,12 @@ class ThresholdDetector(Detector, _BoundedDetectorMixin):
         self._high_threshold = high_threshold
 
     def _detect_core(self, series: TimeSeries, name: str = "series") -> TimeSeries:
-        if len(self.low_threshold) > 1 and len(self.low_threshold) != series.width:
-            raise_log(
-                ValueError(
-                    f"The number of components for each series in `{name}` must be "
-                    f"equal to the number of threshold values. Found number of "
-                    f"components equal to {series.width} and expected {len(self.low_threshold)}."
-                ),
-                logger=logger,
-            )
-
-        # if length is 1, tile it to series width:
-        low_threshold = self._expand_threshold(series[0], self.low_threshold)
-        high_threshold = self._expand_threshold(series[0], self.high_threshold)
-
-        # (time, components)
-        np_series = series.values(copy=False)
-
-        def _detect_fn(x, lo, hi):
-            # x of shape (time,) for 1 component
-            return (x < (-np.inf if lo is None else lo)) | (
-                x > (np.inf if hi is None else hi)
-            )
-
-        detected = np.zeros_like(np_series, dtype=int)
-
-        for component_idx in range(series.width):
-            detected[:, component_idx] = _detect_fn(
-                np_series[:, component_idx],
-                low_threshold[component_idx],
-                high_threshold[component_idx],
-            )
-        return TimeSeries(
-            times=series.time_index,
-            values=np.expand_dims(detected, -1).astype(series.dtype),
-            components=series.components,
-            copy=False,
-            **series._attrs,
-        )
+        pass
 
     @property
     def low_threshold(self):
-        return self._low_threshold
+        pass
 
     @property
     def high_threshold(self):
-        return self._high_threshold
+        pass
