@@ -173,7 +173,10 @@ def _with_sanity_checks(
 
     def decorator(method_to_sanitize: Callable[..., T]) -> Callable[..., T]:
         @wraps(method_to_sanitize)
-        pass
+        def sanitized_method(self, *args, **kwargs) -> T:
+            pass
+
+        return sanitized_method
 
     return decorator
 
